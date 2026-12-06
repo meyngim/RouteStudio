@@ -60,9 +60,9 @@ export function createFlight(host: HTMLElement, overlay: HTMLCanvasElement, proj
     return SceneTransforms.worldToWindowCoordinates(scene, world)
   }
 
-  function draw(time: number, settings: Project) {
+  function draw(frame: number, settings: Project) {
     if (renderError) throw renderError
-    const { position, camera: view, travel, highlights } = motion.frame(time, settings)
+    const { position, camera: view, travel, highlights } = motion.frame(frame, settings)
     camera.lookAt(position, view)
     occluder.cameraPosition = camera.positionWC
     borders?.update(highlights, settings.highlights)

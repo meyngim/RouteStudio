@@ -1,4 +1,5 @@
 import { Cartesian3, Cartographic, Ellipsoid, HeadingPitchRange } from 'cesium'
+import { fps, routeTimeline, sampleTimeline } from '../timeline'
 import { activeStops, type CameraSettings, type City, type Project } from '../project'
 
 export const clamp = (value: number) => Math.max(0, Math.min(1, value))
@@ -79,8 +80,8 @@ export function createMotion(project: Project) {
     return [cartographic.longitude * degrees, cartographic.latitude * degrees] as const
   })
 
-  function frame(seconds: number, settings: Project) {
-    const t = clamp(seconds / settings.duration)
+  function frame(index: number, settings: Project) {
+    const t = clamp(index / (settings.duration * fps))
     const camera = settings.camera
     const closing = camera.closing * 1000
     const progress = (value: number) => cameraProgress(value, camera.easing)
@@ -95,18 +96,40 @@ export function createMotion(project: Project) {
       }
     }
 
+    const timeline = routeTimeline(settings)
+    const opening = camera.opening * 1000
+    const aspectFactor = settings.format === 'portrait' ? 2.08 : 1.52
+    const framingFactor = camera.framing === 'wide' ? 1.32 : 1
+    const minimum = Math.max(opening, closing) * 1.16
+    const overview = (distance: number) => Math.max(minimum, Math.min(13_000_000, distance * aspectFactor * framingFactor))
+
+    if (timeline) {
+      const shot = sampleTimeline(timeline, index)
+      const pullBack = progress(shot.progress / 0.45)
+      const pushIn = progress((shot.progress - 0.48) / 0.52)
+      const wide = pullBack * (1 - pushIn)
+      const start = shot.index === 0 ? opening : closing
+      const range = varyDistance(varyDistance(start, overview(legs[shot.index].distance), pullBack), closing, pushIn)
+      const highlights = new Map<string, number>()
+      for (const [stopIndex, city] of stops.entries()) {
+        const proximity = clamp(1 - Math.abs(shot.travel * legs.length - stopIndex) * 2.5)
+        highlights.set(city.code, Math.max(highlights.get(city.code) ?? 0, 0.38 * proximity))
+      }
+      return {
+        position: location(shot.travel),
+        camera: new HeadingPitchRange(lerp(-0.11, 0.08, shot.travel), lerp(-1.46, -1.19, wide), range),
+        travel: shot.travel,
+        highlights,
+      }
+    }
+
     const pullBack = progress((t - 0.075) / 0.31)
     const pushIn = progress((t - 0.56) / 0.36)
     const wide = pullBack * (1 - pushIn)
     const travel = ease((t - 0.16) / 0.57)
     const tracking = 0.38 * pullBack + 0.23 * progress((t - 0.33) / 0.27) + 0.39 * pushIn
     const longestLeg = Math.max(...legs.map(segment => segment.distance))
-    const opening = camera.opening * 1000
-    const aspectFactor = settings.format === 'portrait' ? 2.08 : 1.52
-    const framingFactor = camera.framing === 'wide' ? 1.32 : 1
-    const minimum = Math.max(opening, closing) * 1.16
-    const overview = Math.max(minimum, Math.min(13_000_000, longestLeg * aspectFactor * framingFactor))
-    const range = varyDistance(varyDistance(opening, overview, pullBack), closing, pushIn)
+    const range = varyDistance(varyDistance(opening, overview(longestLeg), pullBack), closing, pushIn)
     const highlights = new Map<string, number>()
     highlights.set(stops[0].code, 0.38 * (1 - ease((t - 0.15) / 0.21)))
     for (let index = 1; index < stops.length - 1; index += 1) {

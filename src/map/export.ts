@@ -1,5 +1,6 @@
 import { BufferTarget, CanvasSource, Mp4OutputFormat, Output, canEncodeVideo } from 'mediabunny'
 import { fps, formats, type Project } from '../project'
+import { frameCount } from '../timeline'
 import type { Flight } from './flight'
 
 export async function exportFlight(flight: Flight, overlay: HTMLCanvasElement, project: Project, progress: (value: number) => void) {
@@ -20,10 +21,10 @@ export async function exportFlight(flight: Flight, overlay: HTMLCanvasElement, p
   await output.start()
 
   try {
-    const frames = project.duration * fps
+    const frames = frameCount(project)
     for (let frame = 0; frame < frames; frame += 1) {
       const time = frame / fps
-      const drawFrame = () => flight.draw(time, project)
+      const drawFrame = () => flight.draw(frame, project)
       if (frame % 15 === 0) await flight.warmUp(drawFrame)
       else drawFrame()
       context.drawImage(flight.canvas, 0, 0, width, height)

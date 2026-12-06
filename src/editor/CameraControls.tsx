@@ -4,6 +4,8 @@ import {
   type CameraSettings, type Project,
 } from '../project'
 
+import { fps, frameCount, routeTimeline } from '../timeline'
+
 type PreviewChange = (next: Partial<Project>, previewTime?: number) => void
 
 function Distance({ id, label, value, limits, onChange }: {
@@ -19,7 +21,8 @@ function Distance({ id, label, value, limits, onChange }: {
 }
 
 export function CameraControls({ project, onChange }: { project: Project, onChange: PreviewChange }) {
-  const { camera, duration, preset } = project
+  const { camera, preset } = project
+  const duration = frameCount(project) / fps
   const reveal = preset === 'reveal'
   const opening = reveal ? 'revealOpening' : 'opening'
 
@@ -54,6 +57,8 @@ export function CameraControls({ project, onChange }: { project: Project, onChan
 
 export function GraphicsControls({ project, onChange }: { project: Project, onChange: PreviewChange }) {
   const stops = activeStops(project)
+  const timeline = routeTimeline(project)
+  const duration = frameCount(project) / fps
   return (
     <div className="control-section">
       <h2><Palette size={16} /> Map &amp; graphics</h2>
@@ -72,8 +77,9 @@ export function GraphicsControls({ project, onChange }: { project: Project, onCh
         <summary>Labels &amp; route color</summary>
         <div className="graphics-fields">
           {stops.map((city, index) => {
-            const at = project.preset === 'reveal' || index === stops.length - 1 ? project.duration
-              : index === 0 ? 0 : project.duration * (0.23 + (index / (stops.length - 1)) * 0.49)
+            const automaticTime = project.preset === 'reveal' || index === stops.length - 1 ? duration
+              : index === 0 ? 0 : duration * (0.23 + (index / (stops.length - 1)) * 0.49)
+            const at = timeline && index > 0 ? timeline.legs[index - 1].arrival / fps : automaticTime
             return (
               <label className="label-editor" key={city.id}>
                 {city.name} label
@@ -90,7 +96,7 @@ export function GraphicsControls({ project, onChange }: { project: Project, onCh
               <div role="group" aria-label="Route color">
                 {(Object.keys(routeColors) as Project['routeColor'][]).map(id => (
                   <button type="button" key={id} title={routeColors[id].name} aria-label={routeColors[id].name}
-                    aria-pressed={project.routeColor === id} onClick={() => onChange({ routeColor: id }, project.duration * 0.53)}>
+                    aria-pressed={project.routeColor === id} onClick={() => onChange({ routeColor: id }, duration * 0.53)}>
                     <i style={{ backgroundColor: routeColors[id].value }} />
                   </button>
                 ))}

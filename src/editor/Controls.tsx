@@ -3,6 +3,7 @@ import {
   activeStops, durationLimits, formats, fps, maxStops, presets,
   type City, type Format, type Preset, type Project,
 } from '../project'
+import { frameCount, routeTimeline, timecode } from '../timeline'
 import { CityFlag } from './CityPicker'
 import { CameraControls, GraphicsControls } from './CameraControls'
 
@@ -64,10 +65,10 @@ export function Controls({ project, busy, onChange, onPick, onRemove }: {
           </div>
           <div className="setting-row">
             <label htmlFor="clip-length">Duration</label>
-            <select id="clip-length" value={project.duration} onChange={event => onChange({ duration: Number(event.target.value) })}>
+            {routeTimeline(project) ? <output id="clip-length">{timecode(frameCount(project))}</output> : <select id="clip-length" value={project.duration} onChange={event => onChange({ duration: Number(event.target.value) })}>
               {Array.from({ length: durationLimits.max - durationLimits.min + 1 }, (_, index) => index + durationLimits.min)
                 .map(time => <option key={time} value={time}>{time} sec</option>)}
-            </select>
+            </select>}
           </div>
           <div className="specs">{width} × {height} <span>·</span> {fps} fps</div>
         </div>

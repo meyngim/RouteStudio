@@ -1,3 +1,6 @@
+import { maxTimelineFrames, parseTimeline, routeLegCount, type Timeline } from './timeline'
+export { fps } from './timeline'
+
 export type City = {
   id: string
   name: string
@@ -38,12 +41,14 @@ export type CameraSettings = {
 }
 
 export type Project = {
-  version: 2
+  version: 3
   preset: Preset
   stops: City[]
   format: Format
   theme: Theme
   duration: number
+  timeline: Timeline | null
+  narrationStart: number
   camera: CameraSettings
   labels: Record<string, string>
   routeColor: keyof typeof routeColors
@@ -60,7 +65,6 @@ const defaultCamera: CameraSettings = {
 }
 export const durationLimits = { min: 5, max: 16 }
 export const maxStops = 5
-export const fps = 30
 const storageKey = 'route-studio.project.v1'
 
 export const phnomPenh: City = {
@@ -73,8 +77,8 @@ export const tokyo: City = {
 }
 
 export const defaultProject: Project = {
-  version: 2, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
-  theme: 'cinematic', duration: 8, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
+  version: 3, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
+  theme: 'cinematic', duration: 8, timeline: null, narrationStart: 0, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
 }
 
 export function activeStops(project: Project) {
@@ -125,7 +129,7 @@ function parseCamera(data: Dict): CameraSettings {
     return { ...defaultCamera, opening: data.zoom, closing: data.zoom, revealOpening: data.format === 'portrait' ? 6500 : 5000 }
   }
   const camera = data.camera
-  if (data.version === 2 && record(camera)
+  if (data.version !== 1 && record(camera)
     && validDistance(camera.opening, openingLimits) && validDistance(camera.revealOpening, openingLimits)
     && validDistance(camera.closing, closingLimits)
     && option(camera.easing, cameraEasing) && option(camera.framing, cameraFraming)) {
@@ -140,7 +144,7 @@ export function labelsForStops(labels: Record<string, string>, stops: City[]) {
 
 export function parseProject(text: string): Project {
   const data: unknown = JSON.parse(text)
-  if (!record(data) || (data.version !== 1 && data.version !== 2)
+  if (!record(data) || (data.version !== 1 && data.version !== 2 && data.version !== 3)
     || !option(data.preset, presets) || !option(data.format, formats)
     || (data.theme !== 'natural' && data.theme !== 'cinematic')
     || !Array.isArray(data.stops) || data.stops.length < 2 || data.stops.length > maxStops
@@ -153,7 +157,7 @@ export function parseProject(text: string): Project {
   const camera = parseCamera(data)
   let labels: Record<string, string> = {}
   let routeColor: Project['routeColor'] = 'mint'
-  if (data.version === 2) {
+  if (data.version !== 1) {
     if (!record(data.labels) || !option(data.routeColor, routeColors)) {
       throw new Error('This project has invalid map styling.')
     }
@@ -165,8 +169,12 @@ export function parseProject(text: string): Project {
     routeColor = data.routeColor
   }
 
+  const timeline = data.version === 3 ? parseTimeline(data.timeline, data.preset === 'reveal' ? undefined : routeLegCount({ preset: data.preset, stops: data.stops })) : null
   return {
-    version: 2, preset: data.preset, stops: data.stops, format: data.format,
+    version: 3, timeline,
+    narrationStart: inRange(data.narrationStart, 0, maxTimelineFrames - 1) && Number.isInteger(data.narrationStart)
+      ? data.narrationStart : 0,
+    preset: data.preset, stops: data.stops, format: data.format,
     theme: data.theme, duration: data.duration, camera, labels, routeColor,
     flags: data.flags, highlights: data.highlights,
   }
