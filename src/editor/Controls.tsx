@@ -1,15 +1,16 @@
-import { ChevronDown, Film, Globe2, Monitor, Plane, Plus, Route, Smartphone, Trash2, ZoomIn } from 'lucide-react'
+import { ChevronDown, Film, Globe2, Monitor, Plane, Plus, Route, Smartphone, Trash2 } from 'lucide-react'
 import {
-  activeStops, durationLimits, formats, fps, maxStops, presets, zoomLimits,
+  activeStops, durationLimits, formats, fps, maxStops, presets,
   type City, type Format, type Preset, type Project,
 } from '../project'
 import { CityFlag } from './CityPicker'
+import { CameraControls, GraphicsControls } from './CameraControls'
 
 const icons = { flight: Plane, reveal: Globe2, journey: Route }
 
-export function Controls({ project, busy, onChange, onPick, onRemove, onZoom }: {
-  project: Project, busy: boolean, onChange: (next: Partial<Project>) => void,
-  onPick: (index: number) => void, onRemove: (index: number) => void, onZoom: (zoom: number) => void,
+export function Controls({ project, busy, onChange, onPick, onRemove }: {
+  project: Project, busy: boolean, onChange: (next: Partial<Project>, previewTime?: number) => void,
+  onPick: (index: number) => void, onRemove: (index: number) => void,
 }) {
   const stops = activeStops(project)
   const { width, height } = formats[project.format]
@@ -50,24 +51,8 @@ export function Controls({ project, busy, onChange, onPick, onRemove, onZoom }: 
             <button type="button" className="secondary-button add-stop" onClick={() => onPick(project.stops.length)}><Plus size={16} /> Add stop</button>}
         </div>
 
-        <div className="control-section">
-          <h2><ZoomIn size={16} /> Camera &amp; map</h2>
-          <label className="zoom-label" htmlFor="close-up">Close-up distance <span>{project.zoom.toLocaleString()} km</span></label>
-          <input id="close-up" type="range" min={zoomLimits.min} max={zoomLimits.max} step={zoomLimits.step}
-            value={project.zoom} onChange={event => onZoom(Number(event.target.value))} aria-valuetext={project.zoom + ' kilometers'} />
-          <div className="zoom-label zoom-extremes"><span>Closer</span><span>Wider</span></div>
-          <div className="setting-row">
-            <label htmlFor="theme">Map style</label>
-            <select id="theme" value={project.theme} onChange={event => onChange({ theme: event.target.value as Project['theme'] })}>
-              <option value="cinematic">Cinematic</option>
-              <option value="natural">Natural</option>
-            </select>
-          </div>
-          <div className="checkboxes">
-            <label><input type="checkbox" checked={project.flags} onChange={event => onChange({ flags: event.target.checked })} /> Flags</label>
-            <label><input type="checkbox" checked={project.highlights} onChange={event => onChange({ highlights: event.target.checked })} /> Land highlights</label>
-          </div>
-        </div>
+        <CameraControls project={project} onChange={onChange} />
+        <GraphicsControls project={project} onChange={onChange} />
 
         <div className="control-section">
           <h2><Film size={16} /> Video</h2>

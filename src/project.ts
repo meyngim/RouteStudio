@@ -22,19 +22,42 @@ export const formats = {
 export type Preset = keyof typeof presets
 export type Format = keyof typeof formats
 export type Theme = 'natural' | 'cinematic'
+export const cameraEasing = { smooth: 'Smooth', cinematic: 'Cinematic', linear: 'Linear' } as const
+export const cameraFraming = { balanced: 'Balanced', wide: 'Wide' } as const
+export const routeColors = {
+  mint: { name: 'Mint', value: '#8ff4cc' }, gold: { name: 'Gold', value: '#ffc681' },
+  sky: { name: 'Sky', value: '#9ed4ff' }, coral: { name: 'Coral', value: '#ff9e96' },
+} as const
+
+export type CameraSettings = {
+  opening: number
+  closing: number
+  revealOpening: number
+  easing: keyof typeof cameraEasing
+  framing: keyof typeof cameraFraming
+}
+
 export type Project = {
-  version: 1
+  version: 2
   preset: Preset
   stops: City[]
   format: Format
   theme: Theme
   duration: number
-  zoom: number
+  camera: CameraSettings
+  labels: Record<string, string>
+  routeColor: keyof typeof routeColors
   flags: boolean
   highlights: boolean
 }
 
-export const zoomLimits = { min: 300, max: 2400, step: 50 }
+export const closingLimits = { min: 300, max: 2400, step: 50 }
+export const openingLimits = { min: 300, max: 8000, step: 50 }
+export const labelLimit = 42
+
+const defaultCamera: CameraSettings = {
+  opening: 900, closing: 900, revealOpening: 5200, easing: 'smooth', framing: 'balanced',
+}
 export const durationLimits = { min: 5, max: 16 }
 export const maxStops = 5
 export const fps = 30
@@ -50,8 +73,8 @@ export const tokyo: City = {
 }
 
 export const defaultProject: Project = {
-  version: 1, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
-  theme: 'cinematic', duration: 8, zoom: 900, flags: true, highlights: true,
+  version: 2, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
+  theme: 'cinematic', duration: 8, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
 }
 
 export function activeStops(project: Project) {
@@ -89,23 +112,62 @@ function isCity(value: unknown): value is City {
     && inRange(value.longitude, -180, 180) && inRange(value.latitude, -90, 90)
 }
 
+function option<T extends string>(value: unknown, options: Record<T, unknown>): value is T {
+  return typeof value === 'string' && Object.hasOwn(options, value)
+}
+
+function validDistance(value: unknown, limits: typeof closingLimits): value is number {
+  return inRange(value, limits.min, limits.max) && value % limits.step === 0
+}
+
+function parseCamera(data: Dict): CameraSettings {
+  if (data.version === 1 && validDistance(data.zoom, closingLimits)) {
+    return { ...defaultCamera, opening: data.zoom, closing: data.zoom, revealOpening: data.format === 'portrait' ? 6500 : 5000 }
+  }
+  const camera = data.camera
+  if (data.version === 2 && record(camera)
+    && validDistance(camera.opening, openingLimits) && validDistance(camera.revealOpening, openingLimits)
+    && validDistance(camera.closing, closingLimits)
+    && option(camera.easing, cameraEasing) && option(camera.framing, cameraFraming)) {
+    return { opening: camera.opening, closing: camera.closing, revealOpening: camera.revealOpening, easing: camera.easing, framing: camera.framing }
+  }
+  throw new Error('This project has invalid camera settings.')
+}
+
+export function labelsForStops(labels: Record<string, string>, stops: City[]) {
+  return Object.fromEntries(stops.flatMap(city => Object.hasOwn(labels, city.id) ? [[city.id, labels[city.id]]] : []))
+}
+
 export function parseProject(text: string): Project {
   const data: unknown = JSON.parse(text)
-  if (!record(data) || data.version !== 1
-    || (data.preset !== 'flight' && data.preset !== 'reveal' && data.preset !== 'journey')
-    || (data.format !== 'landscape' && data.format !== 'portrait')
+  if (!record(data) || (data.version !== 1 && data.version !== 2)
+    || !option(data.preset, presets) || !option(data.format, formats)
     || (data.theme !== 'natural' && data.theme !== 'cinematic')
     || !Array.isArray(data.stops) || data.stops.length < 2 || data.stops.length > maxStops
     || !data.stops.every(isCity)
     || new Set(data.stops.map(city => city.id)).size !== data.stops.length
     || !inRange(data.duration, durationLimits.min, durationLimits.max) || !Number.isInteger(data.duration)
-    || !inRange(data.zoom, zoomLimits.min, zoomLimits.max) || data.zoom % zoomLimits.step !== 0
     || typeof data.flags !== 'boolean' || typeof data.highlights !== 'boolean') {
     throw new Error('Choose a valid Route Studio project file.')
   }
+  const camera = parseCamera(data)
+  let labels: Record<string, string> = {}
+  let routeColor: Project['routeColor'] = 'mint'
+  if (data.version === 2) {
+    if (!record(data.labels) || !option(data.routeColor, routeColors)) {
+      throw new Error('This project has invalid map styling.')
+    }
+    const entries = Object.entries(data.labels)
+    if (!entries.every((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].length <= labelLimit)) {
+      throw new Error('This project has invalid map labels.')
+    }
+    labels = labelsForStops(Object.fromEntries(entries), data.stops)
+    routeColor = data.routeColor
+  }
+
   return {
-    version: 1, preset: data.preset, stops: data.stops, format: data.format,
-    theme: data.theme, duration: data.duration, zoom: data.zoom,
+    version: 2, preset: data.preset, stops: data.stops, format: data.format,
+    theme: data.theme, duration: data.duration, camera, labels, routeColor,
     flags: data.flags, highlights: data.highlights,
   }
 }

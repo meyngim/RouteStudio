@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Choose a preset, search for cities, and preview the animation. Export an MP4 to use in your video editor, or save a project JSON to keep editing on another machine.
+Choose a preset, search for cities, and preview the animation. Adjust the opening and closing camera distances separately, then customize labels and route color in Map & graphics. Export an MP4 to use in your video editor, or save a project JSON to keep editing on another machine.
 
 ```sh
 npm run build

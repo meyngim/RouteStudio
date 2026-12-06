@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Clapperboard, FolderOpen, Globe2, Pause, Play, RotateCcw, Save } from 'lucide-react'
 import {
-  activeStops, downloadFile, fileStem, formats, loadProject, parseProject, presets,
+  activeStops, downloadFile, fileStem, formats, labelsForStops, loadProject, parseProject, presets,
   projectName, saveProject, type City, type Project,
 } from '../project'
 import type { Flight } from '../map/flight'
@@ -135,8 +135,14 @@ export function Studio() {
     setProject(next)
   }
 
-  function change(next: Partial<Project>) {
-    apply({ ...project, ...next })
+  function change(next: Partial<Project>, previewTime?: number) {
+    if (!Object.keys(next).length && previewTime !== undefined) {
+      seek(previewTime)
+      return
+    }
+    const updated = { ...project, ...next }
+    if (next.stops) updated.labels = labelsForStops(updated.labels, next.stops)
+    apply(updated, previewTime)
   }
 
   function chooseCity(city: City) {
@@ -233,8 +239,7 @@ export function Studio() {
           </section>
 
           <Controls project={project} busy={busy} onChange={change} onPick={setPickerIndex}
-            onRemove={index => change({ stops: project.stops.filter((_, i) => i !== index) })}
-            onZoom={value => apply({ ...project, zoom: value }, position < 1 ? 0 : project.duration)} />
+            onRemove={index => change({ stops: project.stops.filter((_, i) => i !== index) })} />
         </div>
 
         <footer>

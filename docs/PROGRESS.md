@@ -9,10 +9,16 @@
 - [x] Verified local autosave after reload and opening a portable project JSON.
 - [x] Verified the production build from a nested path on a static web server.
 - [ ] Test these new exports in CapCut.
-- [ ] Connect a GitHub remote when a repository owner and visibility are selected.
+- [x] Connected and pushed the source to [meyngim/RouteStudio](https://github.com/meyngim/RouteStudio).
 
 The original approved prototype remains available as a separate project. Generated MP4s stay outside Git.
 
-## Next milestone
+## Camera and graphics update
 
-Expand camera and typography controls, then evaluate more detailed imagery for close-ups. [See the roadmap](ROADMAP.md).
+- [x] Added independent opening and closing distances, camera easing, and overview framing.
+- [x] Added custom city labels and a four-color route palette.
+- [x] Verified opening older project files, saving updated settings, and restoring them after reload.
+- [x] Exported and inspected an eight-second 1080p sample with custom labels and a gold route.
+- [ ] Verify this export in CapCut.
+
+The next investigation is high-detail imagery for closer shots and the feasibility of 4K and transparent exports. [See the roadmap](ROADMAP.md).

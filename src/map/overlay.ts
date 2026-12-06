@@ -1,7 +1,7 @@
 import { Cartesian2 } from 'cesium'
-import { formats, type City, type Project } from '../project'
+import { formats, routeColors, type City, type Project } from '../project'
 
-function marker(context: CanvasRenderingContext2D, point: Cartesian2, city: City, flag: HTMLImageElement | undefined, accent: string, above: boolean) {
+function marker(context: CanvasRenderingContext2D, point: Cartesian2, city: City, name: string, flag: HTMLImageElement | undefined, accent: string, above: boolean) {
   const { x, y } = point
   context.fillStyle = '#0a1927'
   context.strokeStyle = accent
@@ -15,7 +15,7 @@ function marker(context: CanvasRenderingContext2D, point: Cartesian2, city: City
   context.font = '700 15px system-ui'
   const countryWidth = context.measureText(city.country.toUpperCase()).width
   context.font = '650 32px system-ui'
-  const boxWidth = Math.max(countryWidth, context.measureText(city.name).width) + textOffset + 15
+  const boxWidth = Math.min(context.canvas.width - 24, Math.max(countryWidth, context.measureText(name).width) + textOffset + 15)
   const left = Math.min(context.canvas.width - boxWidth - 12, Math.max(12, above ? x - boxWidth + 10 : x - 10))
   const top = Math.min(context.canvas.height - 82, Math.max(12, above ? y - 90 : y + 20))
   context.fillStyle = '#091725ef'
@@ -32,10 +32,10 @@ function marker(context: CanvasRenderingContext2D, point: Cartesian2, city: City
   }
   context.fillStyle = accent
   context.font = '700 15px system-ui'
-  context.fillText(city.country.toUpperCase(), left + textOffset, top + 23)
+  context.fillText(city.country.toUpperCase(), left + textOffset, top + 23, boxWidth - textOffset - 15)
   context.fillStyle = '#f3f8fb'
   context.font = '650 32px system-ui'
-  context.fillText(city.name, left + textOffset, top + 54)
+  context.fillText(name, left + textOffset, top + 54, boxWidth - textOffset - 15)
 }
 
 function trace(context: CanvasRenderingContext2D, points: (Cartesian2 | undefined)[], color: string, width: number, dash: number[] = []) {
@@ -105,7 +105,7 @@ export function drawOverlay(context: CanvasRenderingContext2D, project: Project,
     trace(context, route, '#c5d7e984', 2.5, [4, 10])
     const traveled = [...route.slice(0, index + 1), tip]
     trace(context, traveled, '#021119aa', 10)
-    trace(context, traveled, '#8ff4cc', 4.7)
+    trace(context, traveled, routeColors[project.routeColor].value, 4.7)
     if (tip && current && next && travel > 0 && travel < 0.995) {
       const heading = Math.atan2(next.y - current.y, next.x - current.x)
       drawVehicle(context, tip, heading, project.preset === 'flight')
@@ -116,6 +116,7 @@ export function drawOverlay(context: CanvasRenderingContext2D, project: Project,
     const point = stopPoints[index]
     if (!point || point.x < 8 || point.x > width - 8 || point.y < 8 || point.y > height - 8) continue
     const last = index === stops.length - 1
-    marker(context, point, city, project.flags ? flags.get(city.id) : undefined, last && index > 0 ? '#91f3cb' : '#ffc681', index > 0)
+    const label = Object.hasOwn(project.labels, city.id) ? project.labels[city.id].trim() : ''
+    marker(context, point, city, label || city.name, project.flags ? flags.get(city.id) : undefined, last && index > 0 ? '#91f3cb' : '#ffc681', index > 0)
   }
 }

@@ -64,8 +64,6 @@ footer { color: #8796a8; font-size: 12px; margin-top: 15px; }
 
 .zoom-label { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 13px; margin-top: 12px; }
 .zoom-label span { color: #e1eaf4; font-variant-numeric: tabular-nums; }
-.zoom-extremes { margin-top: 2px; }
-.zoom-extremes span { color: var(--muted); }
 
 .topbar { justify-content: space-between; }
 .project-actions { display: flex; align-items: center; gap: 8px; }
@@ -116,8 +114,6 @@ footer { color: #8796a8; font-size: 12px; margin-top: 15px; }
 .add-stop { justify-self: start; }
 .remove-stop { color: #dcb6b6; }
 .zoom-label { margin: 0; }
-#close-up { width: 100%; margin: 0; accent-color: var(--mint); cursor: pointer; }
-.zoom-extremes { margin-top: -7px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
 .setting-row select {
   min-height: 33px; border: 1px solid #354253; border-radius: 7px; background: #10151b;
@@ -165,3 +161,15 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
   .project-actions .secondary-button { font-size: 11px; gap: 4px; padding: 0 6px; }
   .project-actions svg { width: 13px; }
 }
+.distance { display: grid; gap: 4px; }
+.distance input { width: 100%; margin: 0; accent-color: var(--mint); cursor: pointer; }
+.graphics-details { border: 1px solid #334050; border-radius: 8px; padding: 7px 9px; cursor: pointer; color: #d2dce8; font-size: 13px; }
+.graphics-details[open] { background: #10151b; }
+.graphics-fields, .label-editor { display: grid; gap: 5px; }
+.graphics-fields { gap: 9px; margin-top: 10px; cursor: default; }
+.label-editor input { width: 100%; min-height: 31px; padding: 4px 6px; background: #18202a; border: 1px solid #394957; border-radius: 6px; color: #edf2f8; }
+.color-options, .color-options div { display: flex; align-items: center; gap: 4px; }
+.color-options { justify-content: space-between; }
+.color-options button { display: grid; place-items: center; width: 26px; height: 27px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 6px; }
+.color-options button[aria-pressed="true"] { border-color: var(--mint); background: #21352d; }
+.color-options i { display: block; width: 14px; height: 14px; border-radius: 50%; }

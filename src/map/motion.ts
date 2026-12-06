@@ -1,5 +1,5 @@
 import { Cartesian3, Cartographic, Ellipsoid, HeadingPitchRange } from 'cesium'
-import { activeStops, type City, type Project } from '../project'
+import { activeStops, type CameraSettings, type City, type Project } from '../project'
 
 export const clamp = (value: number) => Math.max(0, Math.min(1, value))
 export const ease = (value: number) => {
@@ -7,6 +7,17 @@ export const ease = (value: number) => {
   return t * t * (3 - 2 * t)
 }
 const lerp = (start: number, end: number, fraction: number) => start + (end - start) * fraction
+function cameraProgress(value: number, mode: CameraSettings['easing']) {
+  const t = clamp(value)
+  if (mode === 'linear') return t
+  if (mode === 'cinematic') return t ** 3 * (t * (t * 6 - 15) + 10)
+  return ease(t)
+}
+
+function varyDistance(start: number, end: number, progress: number) {
+  return start * Math.pow(end / start, progress)
+}
+
 const earthRadius = 6371008.8
 const radians = Math.PI / 180
 const degrees = 180 / Math.PI
@@ -70,27 +81,32 @@ export function createMotion(project: Project) {
 
   function frame(seconds: number, settings: Project) {
     const t = clamp(seconds / settings.duration)
-    const distance = settings.zoom * 1000
+    const camera = settings.camera
+    const closing = camera.closing * 1000
+    const progress = (value: number) => cameraProgress(value, camera.easing)
     if (!legs.length) {
-      const settle = ease((t - 0.05) / 0.77)
+      const settle = progress((t - 0.05) / 0.77)
       return {
         position: stopPositions[0],
         camera: new HeadingPitchRange(lerp(-0.21, 0.06, settle), lerp(-1.2, -1.48, settle),
-          lerp(settings.format === 'portrait' ? 6_500_000 : 5_000_000, distance, settle)),
+          varyDistance(camera.revealOpening * 1000, closing, settle)),
         travel: 0,
         highlights: new Map([[stops[0].code, 0.42 * ease((t - 0.28) / 0.5)]]),
       }
     }
 
-    const pullBack = ease((t - 0.075) / 0.31)
-    const pushIn = ease((t - 0.56) / 0.36)
+    const pullBack = progress((t - 0.075) / 0.31)
+    const pushIn = progress((t - 0.56) / 0.36)
     const wide = pullBack * (1 - pushIn)
     const travel = ease((t - 0.16) / 0.57)
-    const tracking = 0.38 * pullBack + 0.23 * ease((t - 0.33) / 0.27) + 0.39 * pushIn
+    const tracking = 0.38 * pullBack + 0.23 * progress((t - 0.33) / 0.27) + 0.39 * pushIn
     const longestLeg = Math.max(...legs.map(segment => segment.distance))
-    const factor = settings.format === 'portrait' ? 2.08 : 1.52
-    const overview = Math.max(distance * 1.38, Math.min(12_500_000, longestLeg * factor))
-    const range = distance * Math.pow(overview / distance, wide)
+    const opening = camera.opening * 1000
+    const aspectFactor = settings.format === 'portrait' ? 2.08 : 1.52
+    const framingFactor = camera.framing === 'wide' ? 1.32 : 1
+    const minimum = Math.max(opening, closing) * 1.16
+    const overview = Math.max(minimum, Math.min(13_000_000, longestLeg * aspectFactor * framingFactor))
+    const range = varyDistance(varyDistance(opening, overview, pullBack), closing, pushIn)
     const highlights = new Map<string, number>()
     highlights.set(stops[0].code, 0.38 * (1 - ease((t - 0.15) / 0.21)))
     for (let index = 1; index < stops.length - 1; index += 1) {
