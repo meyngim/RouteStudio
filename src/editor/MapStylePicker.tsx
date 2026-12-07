@@ -88,24 +88,39 @@ export function MapStylePicker({ style, view, disabled, onChange }: {
         <Palette size={15} aria-hidden="true" /><span>{style.name}</span><ChevronDown size={12} aria-hidden="true" />
       </button>
       {open && !disabled && <section className="map-style-panel" id="map-style-panel" aria-label="Map style options">
-        <div className="map-style-picker-row">
-          <label htmlFor="map-style-select">Style</label>
-          <select id="map-style-select" value={selected} onChange={event => {
-            const [group, index] = event.target.value.split('-')
-            const next = (group === 'preset' ? presetStyles : library)[Number(index)]
-            if (next) onChange(next)
-            setDraft(undefined)
-            setError('')
-          }}>
-            {!selected && <option value="">{style.name} (project)</option>}
-            <optgroup label="Built-in styles">
-              {presetStyles.map((preset, index) => <option key={preset.name} value={'preset-' + index}>{preset.name}</option>)}
-            </optgroup>
-            {library.length > 0 && <optgroup label="Saved styles">
-              {library.map((saved, index) => <option key={saved.name} value={'saved-' + index}>{saved.name}</option>)}
-            </optgroup>}
-          </select>
+        <div className="map-style-grid" role="group" aria-label="Built-in map themes">
+          {presetStyles.map((preset, index) => (
+            <button key={preset.name} type="button" className="map-style-chip"
+              aria-pressed={presetIndex === index}
+              onClick={() => {
+                onChange(preset)
+                setDraft(undefined)
+                setError('')
+              }}>
+              <span className="map-style-chip-swatches" aria-hidden="true">
+                <i style={{ backgroundColor: preset.water }} />
+                <i style={{ backgroundColor: preset.land }} />
+                <i style={{ backgroundColor: preset.border }} />
+              </span>
+              <span>{preset.name}</span>
+            </button>
+          ))}
         </div>
+        {library.length > 0 && (
+          <div className="map-style-picker-row">
+            <label htmlFor="map-style-select">Saved</label>
+            <select id="map-style-select" value={savedIndex >= 0 ? 'saved-' + savedIndex : ''} onChange={event => {
+              const index = Number(event.target.value.replace('saved-', ''))
+              const next = library[index]
+              if (next) onChange(next)
+              setDraft(undefined)
+              setError('')
+            }}>
+              <option value="">Choose saved style…</option>
+              {library.map((saved, index) => <option key={saved.name} value={'saved-' + index}>{saved.name}</option>)}
+            </select>
+          </div>
+        )}
         {view === 'flat' && <div className="map-style-swatches" aria-hidden="true">
           {[style.water, style.land, style.border, style.administrative].map((color, index) =>
             <span key={index} style={{ background: color }} />)}

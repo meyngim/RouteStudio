@@ -1,0 +1,203 @@
+{
+  "version": 5,
+  "view": "flat",
+  "geography": {
+    "countries": true,
+    "regions": true,
+    "cities": true,
+    "boundaries": true,
+    "labels": {
+      "region-JPN-1855": "hide"
+    }
+  },
+  "timeline": {
+    "legs": [
+      {
+        "departure": 0,
+        "arrival": 300,
+        "easing": "out"
+      },
+      {
+        "departure": 360,
+        "arrival": 540,
+        "easing": "inOut"
+      }
+    ],
+    "end": 570,
+    "cues": [
+      {
+        "id": "72a23bd8-c5e7-4da3-b51a-80312c7873a0",
+        "name": "Tokyo narration",
+        "frame": 300,
+        "locked": true
+      }
+    ],
+    "shots": [
+      {
+        "id": "fac0a4b0-bf2a-40ff-8388-cc29539ccc93",
+        "preset": "follow",
+        "keys": [
+          {
+            "frame": 0,
+            "target": 0,
+            "distance": 1550,
+            "heading": -0.11,
+            "pitch": -1.46,
+            "easing": "inOut"
+          },
+          {
+            "frame": 135,
+            "target": 0.25,
+            "distance": 1681.4498044380248,
+            "heading": -0.03874999999999999,
+            "pitch": -1.3347259800232734,
+            "easing": "inOut"
+          },
+          {
+            "frame": 300,
+            "target": 0.5,
+            "distance": 400,
+            "heading": -0.015,
+            "pitch": -1.46,
+            "easing": "inOut",
+            "cue": "72a23bd8-c5e7-4da3-b51a-80312c7873a0"
+          }
+        ]
+      },
+      {
+        "id": "99a277c9-4c09-4c19-9c3f-3da16e0861be",
+        "preset": "hold",
+        "keys": [
+          {
+            "frame": 300,
+            "target": 0.5,
+            "distance": 400,
+            "heading": -0.015,
+            "pitch": -1.46,
+            "easing": "linear"
+          },
+          {
+            "frame": 360,
+            "target": 0.5,
+            "distance": 400,
+            "heading": -0.015,
+            "pitch": -1.46,
+            "easing": "linear"
+          }
+        ]
+      }
+    ]
+  },
+  "effects": {
+    "countries": {
+      "JPN": {
+        "effect": "outline",
+        "fill": "#459ada",
+        "border": "#9ed4ff",
+        "opacity": 0.48,
+        "width": 6,
+        "duration": 30,
+        "trigger": {
+          "kind": "cue",
+          "id": "72a23bd8-c5e7-4da3-b51a-80312c7873a0"
+        }
+      },
+      "KOR": {
+        "effect": "pulse",
+        "fill": "#d85d60",
+        "border": "#ff9e96",
+        "opacity": 0.48,
+        "width": 4,
+        "duration": 27,
+        "trigger": {
+          "kind": "arrival",
+          "id": "seoul"
+        }
+      },
+      "KHM": {
+        "effect": "fade",
+        "fill": "#ffc681",
+        "border": "#ffc681",
+        "opacity": 0.48,
+        "width": 4,
+        "duration": 30,
+        "trigger": {
+          "kind": "arrival",
+          "id": "phnom-penh"
+        }
+      }
+    },
+    "pins": {
+      "tokyo": {
+        "effect": "pulse",
+        "color": "#fa49f2",
+        "size": 32,
+        "duration": 45,
+        "trigger": {
+          "kind": "cue",
+          "id": "72a23bd8-c5e7-4da3-b51a-80312c7873a0"
+        },
+        "callout": true
+      },
+      "phnom-penh": {
+        "effect": "drop",
+        "color": "#91f3cb",
+        "size": 20,
+        "duration": 30,
+        "trigger": {
+          "kind": "time",
+          "frame": 8
+        },
+        "callout": true
+      }
+    }
+  },
+  "narrationStart": 0,
+  "preset": "journey",
+  "stops": [
+    {
+      "id": "phnom-penh",
+      "name": "Phnom Penh",
+      "country": "Cambodia",
+      "code": "KHM",
+      "iso": "kh",
+      "longitude": 104.9282,
+      "latitude": 11.5564
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "country": "Japan",
+      "code": "JPN",
+      "iso": "jp",
+      "longitude": 139.6917,
+      "latitude": 35.6895
+    },
+    {
+      "id": "seoul",
+      "name": "Seoul",
+      "country": "South Korea",
+      "code": "KOR",
+      "iso": "kr",
+      "latitude": 37.5665,
+      "longitude": 126.978
+    }
+  ],
+  "format": "landscape",
+  "theme": "cinematic",
+  "duration": 8,
+  "camera": {
+    "opening": 1550,
+    "closing": 400,
+    "revealOpening": 5200,
+    "easing": "cinematic",
+    "framing": "wide"
+  },
+  "labels": {
+    "phnom-penh": "Leaving Phnom Penh",
+    "tokyo": "Arrival in Tokyo"
+  },
+  "routeColor": "gold",
+  "flags": true,
+  "highlights": false
+}

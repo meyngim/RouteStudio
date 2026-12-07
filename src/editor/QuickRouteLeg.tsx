@@ -12,9 +12,10 @@ export function QuickRouteLeg({ project, from, to, index, onTiming, onStyle, rea
   onTiming: (timeline: Timeline) => void, onStyle: (styles: Project['routeStyles'], previewTime?: number) => void,
 }) {
   const timeline = routeTimeline(project)
-  const current = timeline?.legs[index]
-  const arrival = current?.arrival ?? resolveTrigger(project, { kind: 'arrival', id: to.id }) ?? 0
-  const departure = current?.departure ?? (index ? resolveTrigger(project, { kind: 'arrival', id: from.id }) ?? 0
+  const effective = timeline ?? createTimeline(routeLegCount(project), frameCount(project))
+  const current = effective.legs[index]
+  const arrival = timeline ? current?.arrival ?? 0 : resolveTrigger(project, { kind: 'arrival', id: to.id }) ?? 0
+  const departure = timeline ? current?.departure ?? 0 : (index ? resolveTrigger(project, { kind: 'arrival', id: from.id }) ?? 0
     : Math.floor(frameCount(project) * automaticTravelLeadIn) + 1)
   const inherited = project.routeStyles.global ?? { ...defaultLine, color: routeColors[project.routeColor].value }
   const override = project.routeStyles.legs.find(leg => leg.from === from.id && leg.to === to.id)
@@ -34,14 +35,13 @@ export function QuickRouteLeg({ project, from, to, index, onTiming, onStyle, rea
       <ChevronDown size={13} />
     </summary>
     <div className="quick-leg-fields">
-      {timeline && current ? <>
+      {current && <>
         <TimeField label={title + ' travel time'} value={arrival - departure} min={1}
-          max={arrival - (timeline.legs[index - 1]?.arrival ?? 0)}
-          onCommit={duration => onTiming({ ...timeline, legs: timeline.legs.map((leg, at) =>
+          max={arrival - (effective.legs[index - 1]?.arrival ?? 0)}
+          onCommit={duration => onTiming({ ...effective, legs: effective.legs.map((leg, at) =>
             at === index ? { ...leg, departure: arrival - duration } : leg) })} />
         <small>Arrival stays at {timecode(arrival)}.</small>
-      </> : <button type="button" className="secondary-button" onClick={() =>
-        onTiming(createTimeline(routeLegCount(project), frameCount(project)))}>Set precise timing</button>}
+      </>}
       <div className="quick-line-style">
         <label className="effect-field">Line pattern
           <select aria-label={title + ' line pattern'} value={style.pattern}

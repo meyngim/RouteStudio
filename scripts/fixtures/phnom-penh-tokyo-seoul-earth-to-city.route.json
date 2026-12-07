@@ -1,0 +1,131 @@
+{
+  "version": 16,
+  "view": "globe",
+  "geography": {
+    "countries": false,
+    "regions": false,
+    "cities": false,
+    "boundaries": false,
+    "labels": {}
+  },
+  "timeline": {
+    "legs": [
+      {
+        "departure": 0,
+        "arrival": 300,
+        "easing": "out"
+      },
+      {
+        "departure": 360,
+        "arrival": 540,
+        "easing": "inOut"
+      }
+    ],
+    "end": 570,
+    "cues": [
+      {
+        "id": "72a23bd8-c5e7-4da3-b51a-80312c7873a0",
+        "name": "Tokyo narration",
+        "frame": 300,
+        "locked": true
+      }
+    ],
+    "shots": [
+      {
+        "id": "f6a24296-a332-4810-ae4b-95a69d41f8e2",
+        "preset": "earth",
+        "keys": [
+          {
+            "target": 0.5,
+            "distance": 24000,
+            "heading": 0,
+            "pitch": -1.5707963267948966,
+            "frame": 0,
+            "easing": "linear"
+          },
+          {
+            "target": 0.5,
+            "distance": 400,
+            "heading": -0.015,
+            "pitch": -1.46,
+            "frame": 300,
+            "easing": "inOut",
+            "cue": "72a23bd8-c5e7-4da3-b51a-80312c7873a0"
+          }
+        ]
+      }
+    ]
+  },
+  "stopZoom": {},
+  "routePaths": [],
+  "land": {},
+  "effects": {
+    "countries": {},
+    "pins": {}
+  },
+  "routeStyles": {
+    "legs": []
+  },
+  "images": [],
+  "illustrations": [],
+  "annotations": [],
+  "narrationStart": 0,
+  "preset": "journey",
+  "stops": [
+    {
+      "id": "phnom-penh",
+      "name": "Phnom Penh",
+      "country": "Cambodia",
+      "code": "KHM",
+      "iso": "kh",
+      "longitude": 104.9282,
+      "latitude": 11.5564
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "country": "Japan",
+      "code": "JPN",
+      "iso": "jp",
+      "longitude": 139.6917,
+      "latitude": 35.6895
+    },
+    {
+      "id": "seoul",
+      "name": "Seoul",
+      "country": "South Korea",
+      "code": "KOR",
+      "iso": "kr",
+      "latitude": 37.5665,
+      "longitude": 126.978
+    }
+  ],
+  "format": "landscape",
+  "mapStyle": {
+    "name": "Cinematic",
+    "water": "#152e44",
+    "land": "#344e50",
+    "border": "#8ba8af",
+    "administrative": "#a2b6ba",
+    "brightness": 0.58,
+    "contrast": 1.17,
+    "saturation": 0.68,
+    "hue": 0,
+    "vignette": true
+  },
+  "duration": 8,
+  "camera": {
+    "opening": 1550,
+    "closing": 400,
+    "revealOpening": 5200,
+    "easing": "cinematic",
+    "framing": "wide"
+  },
+  "labels": {
+    "phnom-penh": "Leaving Phnom Penh",
+    "tokyo": "Arrival in Tokyo"
+  },
+  "routeColor": "gold",
+  "flags": true,
+  "highlights": true
+}

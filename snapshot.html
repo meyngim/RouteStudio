@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Route Studio — render snapshot (dev only)</title>
+    <style>
+      html, body { margin: 0; background: #000; overflow: hidden; }
+      #stage { position: absolute; left: 0; top: 0; }
+      #stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><div id="host"></div><canvas id="overlay"></canvas></div>
+    <script type="module" src="/src/snapshot.ts"></script>
+  </body>
+</html>

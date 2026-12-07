@@ -1,0 +1,35 @@
+:root {
+  --surface-0: #0b0e12;
+  --surface-1: #10171d;
+  --surface-2: #13181f;
+  --surface-3: #1b242f;
+  --border: #2a3440;
+  --border-subtle: #222b35;
+  --text: #edf2f8;
+  --text-muted: #a6b2c1;
+  --accent: #91f3cb;
+  --accent-ink: #101f19;
+  --danger: #f38ba8;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --control-h: 28px;
+
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+
+  /* Existing aliases kept for backward compatibility during the UI refactor. */
+  --card: var(--surface-2);
+  --rule: var(--border);
+  --muted: var(--text-muted);
+  --mint: var(--accent);
+}

@@ -59,17 +59,17 @@ function effectPreviewTime(project: Project, style: CountryStyle | PinStyle) {
   return Math.min(frameCount(project) - 1, start + offset) / fps
 }
 
-export function CountryEffectsControl({ project, ready, onChange, onPreview }: {
-  project: Project, ready: boolean, onChange: Change, onPreview: Preview,
+export function CountryEffectsControl({ project, ready, onChange, onPreview, defaultOpen = false, initialCode }: {
+  project: Project, ready: boolean, onChange: Change, onPreview: Preview, defaultOpen?: boolean, initialCode?: string,
 }) {
   const stops = activeStops(project)
   const { countries } = project.effects
   const routeCountries = new Map(stops.filter(city => city.code).map(city => [city.code, city.country]))
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [catalog, setCatalog] = useState<[string, string][]>([])
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(initialCode ?? '')
   const [error, setError] = useState('')
-  const code = selected || routeCountries.keys().next().value || ''
+  const code = selected || initialCode || routeCountries.keys().next().value || ''
   const style = countries[code]
   const arrivals = stops.filter(stop => stop.code === code)
   const name = routeCountries.get(code) ?? catalog.find(entry => entry[0] === code)?.[1] ?? code
@@ -104,7 +104,7 @@ export function CountryEffectsControl({ project, ready, onChange, onPreview }: {
   const atLimit = Object.keys(countries).length >= maxStyledCountries
   const extraCodes = Object.keys(countries).filter(id => !routeCountries.has(id) && !catalog.some(([key]) => key === id))
   const available = catalog.some(([key]) => key === code)
-  return <details className="graphics-details effect-details" onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details className="graphics-details effect-details" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><Flag size={15} /> Country effects</summary>
     {open && <div className="effect-fields">
       <label className="effect-field">Country
@@ -178,14 +178,14 @@ export type PinArtworkControls = {
   failed: string[]
 }
 
-export function PinEffectsControl({ project, ready, onChange, onPreview, artwork }: {
-  project: Project, ready: boolean, onChange: Change, onPreview: Preview, artwork: PinArtworkControls,
+export function PinEffectsControl({ project, ready, onChange, onPreview, artwork, defaultOpen = false, stopId }: {
+  project: Project, ready: boolean, onChange: Change, onPreview: Preview, artwork: PinArtworkControls, defaultOpen?: boolean, stopId?: string,
 }) {
   const input = useRef<HTMLInputElement>(null)
   const uploadId = useRef('')
   const stops = activeStops(project)
-  const [selected, setSelected] = useState('')
-  const city = stops.find(stop => stop.id === selected) ?? stops.at(-1)!
+  const [selected, setSelected] = useState(stopId ?? '')
+  const city = stops.find(stop => stop.id === (stopId ?? selected)) ?? stops.at(-1)!
   const pins = project.effects.pins
   const style = Object.hasOwn(pins, city.id) ? pins[city.id] : undefined
   const importingThisPin = artwork.importing && artwork.pinId === city.id
@@ -196,7 +196,7 @@ export function PinEffectsControl({ project, ready, onChange, onPreview, artwork
     onChange({ effects: { ...project.effects, pins: { ...pins, [city.id]: next } } }, effectPreviewTime(project, next))
   }
 
-  return <details className="graphics-details effect-details">
+  return <details className="graphics-details effect-details" open={defaultOpen || undefined}>
     <summary><MapPin size={15} /> Stop pins</summary>
     <div className="effect-fields">
       <label className="effect-field">Route stop

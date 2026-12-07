@@ -5,11 +5,12 @@ import { fps, frameCount, routeTimeline } from '../timeline'
 import { resolveTrigger } from '../effects'
 import { TimeField } from './Timeline'
 
-export function RouteStyleEditor({ project, onChange }: {
+export function RouteStyleEditor({ project, onChange, defaultOpen = false, initialIndex = -1 }: {
   project: Project, onChange: (next: Partial<Project>, previewTime?: number) => void,
+  defaultOpen?: boolean, initialIndex?: number,
 }) {
   const stops = activeStops(project)
-  const [selected, setSelected] = useState(-1)
+  const [selected, setSelected] = useState(initialIndex)
   const index = selected >= stops.length - 1 ? -1 : selected
   const from = stops[index]?.id
   const to = stops[index + 1]?.id
@@ -30,7 +31,7 @@ export function RouteStyleEditor({ project, onChange }: {
       : setLegStyle(routes, from, to, next) }, preview / fps)
   }
 
-  return <details className="graphics-details">
+  return <details className="graphics-details" open={defaultOpen || undefined}>
     <summary>Route line styles</summary>
     <div className="effect-fields">
       <label className="effect-field">Style target

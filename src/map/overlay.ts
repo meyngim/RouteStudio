@@ -1,5 +1,7 @@
 import { drawIllustrations } from './illustrations'
 import { drawAnnotations, layoutAnnotations } from './annotations'
+import { drawAttackArrows, drawNewsOverlays, drawStrikeMarkers } from './newsOverlay'
+import { drawControlZones, drawRangeRings, drawUnitSymbols } from './newsPack2Overlay'
 import type { MapProjection } from './geography'
 import { Cartesian2 } from 'cesium'
 import { pinProgress, type PinStyle } from '../effects'
@@ -140,6 +142,8 @@ export function drawOverlay(context: CanvasRenderingContext2D, project: Project,
   context.lineJoin = 'round'
 
   const reserved: LabelBox[] = []
+  if (project.zones.length) drawControlZones(context, project, frame, projectPoint)
+  if (project.rangeRings.length) drawRangeRings(context, project, frame, projectPoint)
   if (route.length) {
     const index = Math.min(route.length - 2, Math.floor(head))
     const current = route[index]
@@ -205,6 +209,9 @@ export function drawOverlay(context: CanvasRenderingContext2D, project: Project,
     drawGeographicLabels(context, geography, project.geography, reserved, new Set(callouts.flatMap(({ box, city }) => box ? [city.id] : [])))
   }
   if (project.illustrations.length) drawIllustrations(context, project, frame, images, projectPoint)
+  if (project.arrows.length) drawAttackArrows(context, project, frame, projectPoint)
+  if (project.strikes.length) drawStrikeMarkers(context, project, frame, projectPoint)
+  if (project.units.length) drawUnitSymbols(context, project, frame, projectPoint)
   for (const { point, accent, pin, progress, artwork } of callouts) drawPin(context, point, accent, pin, progress, artwork)
   for (const { city, name, flag, accent, box } of callouts) {
     if (box) drawCallout(context, city, name, flag, accent, box)
@@ -212,4 +219,5 @@ export function drawOverlay(context: CanvasRenderingContext2D, project: Project,
   if (annotations.length) drawAnnotations(context, annotations)
   if (project.images.length) drawImageLayers(context, project, frame,
     new Map(stops.map((city, index) => [city.id, stopPoints[index]])), images)
+  if (project.overlays.length) drawNewsOverlays(context, project, frame)
 }

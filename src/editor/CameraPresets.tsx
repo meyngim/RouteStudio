@@ -5,7 +5,7 @@ import {
   type CameraKey, type CameraPose, type CameraPreset, type CameraShot,
 } from '../cameraTrack'
 import { activeStops, type Project } from '../project'
-import { legEasings, routeTimeline, timecode } from '../timeline'
+import { createTimeline, frameCount, legEasings, routeLegCount, routeTimeline, timecode } from '../timeline'
 import { TimeField } from './Timeline'
 
 export type CameraPreview = { shots: CameraShot[], start: number, end: number }
@@ -15,7 +15,6 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
   getPose: (frame: number) => CameraPose | undefined, onPreview: (preview: CameraPreview) => void,
   onCancel: () => void, onChange: (shots: CameraShot[], frame: number) => void, onSeek: (frame: number) => void,
 }) {
-  const timeline = routeTimeline(project)
   const stops = activeStops(project)
   const [preset, setPreset] = useState<CameraPreset>('follow')
   const [legIndex, setLegIndex] = useState(0)
@@ -29,7 +28,8 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
   const gesture = useRef<{ x: number, moved: boolean }>(null)
   const [drag, setDrag] = useState<{ id: string, index: number, frame: number }>()
 
-  if (!timeline) return null
+  if (project.preset === 'reveal') return null
+  const timeline = routeTimeline(project) ?? createTimeline(routeLegCount(project), frameCount(project))
 
   const { cues, shots } = timeline
   const last = timeline.end - 1
@@ -88,7 +88,7 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
     const id = preview ? 'preview-shot' : crypto.randomUUID()
     const shot = createCameraShot(id, preset, start, end, opening, destination, middle, linkedEnd?.id)
     const revised = [...shots.filter(existing => !overlaps.includes(existing)), shot]
-    if (!validCameraTrack(revised, cues, timeline!.end)) return
+    if (!validCameraTrack(revised, cues, timeline.end)) return
     if (preview) onPreview({ shots: revised, start, end })
     else {
       setSelection({ id, index: 0 })
@@ -106,7 +106,7 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
   function editKey(shot: CameraShot, index: number, patch: Partial<CameraKey>) {
     const keys = shot.keys.map((key, item) => item === index ? { ...key, ...patch } : key)
     const revised = shots.map(item => item === shot ? { ...shot, keys } : item)
-    if (!validCameraTrack(revised, cues, timeline!.end)) {
+    if (!validCameraTrack(revised, cues, timeline.end)) {
       setError('That time would cross another camera keyframe or overlap a camera shot.')
       return
     }
@@ -117,12 +117,12 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
   const cannotApply = !ready || end <= start || partialOverlap || shots.length - overlaps.length >= maxCameraShots
   const orderedShots = [...shots].sort((a, b) => shotRange(a, cues).start - shotRange(b, cues).start)
 
-  return <section className="timeline camera-presets card" aria-label="Camera presets">
+  return <section className="timeline camera-presets" aria-label="Camera moves">
     <fieldset disabled={busy}>
-      <div className="timeline-heading"><h2><Video size={17} /> Camera presets</h2>
-        {previewing && <button className="secondary-button" type="button" onClick={onCancel}>Exit preset preview</button>}
+      <div className="timeline-heading"><h2><Video size={16} /> Camera move</h2>
+        {previewing && <button className="secondary-button" type="button" onClick={onCancel}>Exit preview</button>}
       </div>
-      <div className="camera-preset-actions" role="group" aria-label="Camera preset">
+      <div className="camera-preset-actions" role="group" aria-label="Camera move preset">
         {Object.entries(cameraPresets).map(([id, name]) => <button type="button" className="secondary-button" key={id}
           aria-pressed={preset === id} onClick={() => editForm(() => {
             setPreset(id as CameraPreset)
@@ -130,12 +130,11 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
           })}>{name}</button>)}
       </div>
       {preset === 'earth' && <p className="setting-description">
-        Start with the whole globe centered on the target stop. Choose a cue under End at cue to land on a line of narration.
-        In Flat Map, this is a wide map zoom.
+        Opens on the whole globe centered on the target stop and zooms in to land on your chosen cue.
       </p>}
       <div className="camera-preset-fields">
-        <label className="time-field"><span>Route leg</span>
-          <select aria-label="Route leg" value={legIndex} onChange={event => editForm(() => {
+        <label className="time-field"><span>Along leg</span>
+          <select aria-label="Along leg" value={legIndex} onChange={event => editForm(() => {
             setLegIndex(Number(event.target.value))
             resetRange()
           })}>
@@ -147,12 +146,12 @@ export function CameraPresetEditor({ project, ready, busy, position, previewing,
             {stops.map((stop, index) => <option key={stop.id} value={index}>{stop.name}</option>)}
           </select>
         </label>}
-        <TimeField label="Preset start" value={start} min={0} max={last - 1}
+        <TimeField label="Start" value={start} min={0} max={last - 1}
           onCommit={frame => editForm(() => setStartFrame(frame))} />
-        <TimeField label="Preset end" value={end} min={1} max={last} disabled={Boolean(linkedEnd)}
+        <TimeField label="End" value={end} min={1} max={last} disabled={Boolean(linkedEnd)}
           onCommit={frame => editForm(() => setEndFrame(frame))} />
-        {cues.length > 0 && <label className="time-field"><span>End at cue</span>
-          <select aria-label="End at cue" value={linkedEnd?.id ?? ''} onChange={event => editForm(() => {
+        {cues.length > 0 && <label className="time-field"><span>Land at cue</span>
+          <select aria-label="Land at cue" value={linkedEnd?.id ?? ''} onChange={event => editForm(() => {
             setEndFrame(end)
             setEndCue(event.target.value)
           })}>

@@ -18,7 +18,7 @@ export async function createVideoExporter(flight: Flight, overlay: HTMLCanvasEle
   canvas.height = height
   const context = canvas.getContext('2d', { alpha: false })!
 
-  return async function render({ start, end }: FrameRange, progress: (frame: number) => void, onFrame?: (frame: number) => void) {
+  return async function render({ start, end }: FrameRange, progress: (frame: number) => void, onFrame?: (frame: number) => void, signal?: AbortSignal) {
     const target = new BufferTarget()
     const output = new Output({ target, format: new Mp4OutputFormat({ fastStart: 'in-memory' }) })
     const source = new CanvasSource(canvas, { codec: 'avc', bitrate: settings.bitrate, keyFrameInterval: 1 })
@@ -26,6 +26,7 @@ export async function createVideoExporter(flight: Flight, overlay: HTMLCanvasEle
     await output.start()
     try {
       for (let frame = start; frame < end; frame += 1) {
+        if (signal?.aborted) throw new DOMException('Export cancelled.', 'AbortError')
         const drawFrame = () => flight.draw(frame, project, images)
         if (frame === start || frame % 15 === 0) await flight.warmUp(drawFrame)
         else drawFrame()
@@ -49,8 +50,9 @@ export async function createVideoExporter(flight: Flight, overlay: HTMLCanvasEle
   }
 }
 
-export async function exportFlight(flight: Flight, overlay: HTMLCanvasElement, project: Project, images: ImageAssets, progress: (value: number) => void) {
+export async function exportFlight(flight: Flight, overlay: HTMLCanvasElement, project: Project, images: ImageAssets,
+  progress: (value: number) => void, signal?: AbortSignal) {
   const render = await createVideoExporter(flight, overlay, project, images)
   const frames = frameCount(project)
-  return render({ start: 0, end: frames }, frame => progress(frame / frames))
+  return render({ start: 0, end: frames }, frame => progress(frame / frames), undefined, signal)
 }

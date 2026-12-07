@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { fps, maxTimelineFrames, parseTimecode, timecode } from '../timeline'
 
-const peaksPerSecond = 120
+export const peaksPerSecond = 120
 const maxFileBytes = 25 * 1024 * 1024
 const peakDuration = maxTimelineFrames / fps
 

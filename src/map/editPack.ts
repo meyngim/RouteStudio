@@ -37,6 +37,12 @@ function canvasPng(canvas: HTMLCanvasElement, image: HTMLImageElement,
 
 function instructions(project: Project, clips: number, overlays: number, projectFile: string) {
   const { width, height } = formats[project.format]
+  const citations = [
+    ...project.zones.filter(z => z.source || z.asOf).map(z =>
+      `- Zone "${z.name}": ${z.source || 'Unspecified source'}${z.asOf ? ' (as of ' + z.asOf + ')' : ''}`),
+    ...project.overlays.flatMap(o => o.kind === 'source' ? [`- ${o.text}`] : []),
+    ...(project.editorial.disclaimer ? [`- Disclaimer: ${project.editorial.disclaimer}`] : []),
+  ]
   return [
     'Route Studio · CapCut edit pack',
     projectName(project),
@@ -59,12 +65,13 @@ function instructions(project: Project, clips: number, overlays: number, project
     'The map track contains the route, camera moves, text callouts, stop pins, and moving illustrations. Timed images from the Images track are separate.',
     'Map clips are silent. Import your original narration separately and align it with the cue rows.',
     'Open ' + projectFile + ' in Route Studio to revise the map, images, or cue timing.',
+    ...(citations.length ? ['', 'Editorial sources & disclaimers:', ...citations] : []),
     '',
   ].join('\n')
 }
 
 export async function exportEditPack(flight: Flight, overlay: HTMLCanvasElement, project: Project,
-  images: ImageAssets, progress: (value: number) => void) {
+  images: ImageAssets, progress: (value: number) => void, signal?: AbortSignal) {
   const frames = frameCount(project)
   const { width, height } = formats[project.format]
   const cues = [...(routeTimeline(project)?.cues ?? [])].sort((a, b) => a.frame - b.frame)
@@ -99,8 +106,9 @@ export async function exportEditPack(flight: Flight, overlay: HTMLCanvasElement,
   }
 
   for (const [index, range] of ranges.entries()) {
+    if (signal?.aborted) throw new DOMException('Export cancelled.', 'AbortError')
     const file = 'Map/' + numberTag(index) + '-' + timecode(range.start).replaceAll(':', '-') + '.mp4'
-    const video = await render(range, frame => progress(frame / frames * 0.95), recordPlacements)
+    const video = await render(range, frame => progress(frame / frames * 0.95), recordPlacements, signal)
     await archive.add(file, new BlobReader(video))
     const names = cues.filter(cue => cue.frame === range.start).map(cue => cue.name)
     rows.push(['Video', names.join(' / ') || 'Opening', 'V1', file, '', ...timing(range)])
@@ -108,6 +116,7 @@ export async function exportEditPack(flight: Flight, overlay: HTMLCanvasElement,
 
   const png = document.createElement('canvas')
   for (const { layer, image, range, ramp, reference, track, tag } of imageEntries) {
+    if (signal?.aborted) throw new DOMException('Export cancelled.', 'AbortError')
     const sourceFile = 'Artwork/' + tag + '-source.png'
     png.width = image.naturalWidth
     png.height = image.naturalHeight
@@ -131,6 +140,15 @@ export async function exportEditPack(flight: Flight, overlay: HTMLCanvasElement,
   }
 
   for (const cue of cues) rows.push(['Cue', cue.name, '', '', '', cue.frame, '', timecode(cue.frame)])
+  for (const zone of project.zones) {
+    if (zone.source || zone.asOf) {
+      rows.push(['Source', zone.name, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', zone.asOf, zone.source])
+    }
+  }
+  for (const ov of project.overlays) {
+    if (ov.kind === 'source') rows.push(['Source', ov.text])
+  }
+  if (project.editorial.disclaimer) rows.push(['Disclaimer', project.editorial.disclaimer])
   const projectFile = fileStem(project) + '.route.json'
   await archive.add('START-HERE.txt', new TextReader(instructions(project, ranges.length, imageEntries.length, projectFile)))
   await archive.add('timing.csv', new TextReader(csv(rows)))

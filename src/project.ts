@@ -4,7 +4,15 @@ import { parseAnnotations, type Annotation } from './annotations'
 import { parseIllustrations, type Illustration } from './illustrations'
 import { parseLand, type LandStyle } from './land'
 import { parseImageLayers, parseRouteStyles, type ImageLayer, type RouteStyles } from './layers'
-import { mapStylePresets, parseMapStyle, type MapStyle } from './mapStyle'
+import { parseMapStyle, mapStylePresets, type MapStyle } from './mapStyle'
+import {
+  parseAttackArrows, parseNewsOverlays, parseStrikeMarkers,
+  type AttackArrow, type NewsOverlay, type StrikeMarker,
+} from './newsLayers'
+import {
+  defaultEditorial, parseControlZones, parseEditorial, parseRangeRings, parseUnitSymbols,
+  type ControlZone, type EditorialSettings, type RangeRing, type UnitSymbol,
+} from './newsPack2'
 import { parseEffects, type MapEffects } from './effects'
 import { maxTimelineFrames, parseTimeline, routeLegCount, type Timeline } from './timeline'
 export { fps } from './timeline'
@@ -23,7 +31,7 @@ export type City = {
 export const presets = {
   flight: { label: 'Flight', description: 'An animated flight between two cities.' },
   reveal: { label: 'Country Reveal', description: 'A camera move into the selected location.' },
-  journey: { label: 'Route Journey', description: 'An animated route through up to five cities.' },
+  journey: { label: 'Route Journey', description: 'An animated route through up to ten places.' },
 } as const
 
 export const formats = {
@@ -64,7 +72,7 @@ export type CameraSettings = {
 }
 
 export type Project = {
-  version: 16
+  version: 18
   land: Record<string, LandStyle>
   stopZoom: Record<string, number>
   routeStyles: RouteStyles
@@ -72,6 +80,13 @@ export type Project = {
   images: ImageLayer[]
   illustrations: Illustration[]
   annotations: Annotation[]
+  arrows: AttackArrow[]
+  strikes: StrikeMarker[]
+  overlays: NewsOverlay[]
+  zones: ControlZone[]
+  rangeRings: RangeRing[]
+  units: UnitSymbol[]
+  editorial: EditorialSettings
   effects: MapEffects
   view: keyof typeof mapViews
   geography: GeographySettings
@@ -97,7 +112,7 @@ const defaultCamera: CameraSettings = {
   opening: 900, closing: 900, revealOpening: 5200, easing: 'smooth', framing: 'balanced',
 }
 export const durationLimits = { min: 5, max: 16 }
-export const maxStops = 5
+export const maxStops = 10
 export const customStopNameLimit = 64
 export const stopZoomLevels = [50, 75, 100, 125, 150, 175, 200] as const
 const storageKey = 'route-studio.project.v1'
@@ -112,7 +127,9 @@ export const tokyo: City = {
 }
 
 export const defaultProject: Project = {
-  version: 16, routePaths: [], stopZoom: {}, land: {}, illustrations: [], annotations: [], routeStyles: { legs: [] }, images: [], effects: emptyEffects, view: 'globe', geography: defaultGeography, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
+  version: 18, routePaths: [], stopZoom: {}, land: {}, illustrations: [], annotations: [], arrows: [], strikes: [], overlays: [],
+  zones: [], rangeRings: [], units: [], editorial: defaultEditorial,
+  routeStyles: { legs: [] }, images: [], effects: emptyEffects, view: 'globe', geography: defaultGeography, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
   mapStyle: mapStylePresets.cinematic, duration: 8, timeline: null, narrationStart: 0, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
 }
 
@@ -188,7 +205,7 @@ export function labelsForStops(labels: Record<string, string>, stops: City[]) {
 
 export function parseProject(text: string): Project {
   const data: unknown = JSON.parse(text)
-  if (!record(data) || (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== 9 && data.version !== 10 && data.version !== 11 && data.version !== 12 && data.version !== 13 && data.version !== 14 && data.version !== 15 && data.version !== 16)
+  if (!record(data) || !inRange(data.version, 1, 18) || !Number.isInteger(data.version)
     || !option(data.preset, presets) || !option(data.format, formats)
     || !Array.isArray(data.stops) || data.stops.length < 2 || data.stops.length > maxStops
     || !data.stops.every(isCity)
@@ -253,12 +270,19 @@ export function parseProject(text: string): Project {
   const embeddedBytes = artworkSources({ images, illustrations, effects }).reduce((sum, data) => sum + data.length, 0)
   if (embeddedBytes > maxTotalImageData) throw new Error('The embedded artwork exceeds this project’s storage limit.')
   return {
-    version: 16, view, geography, timeline, stopZoom,
+    version: 18, view, geography, timeline, stopZoom,
     routePaths: data.version >= 16 ? parseRoutePaths(data.routePaths, data.stops) : [],
     land: data.version >= 7 ? parseLand(data.land, data.version) : {},
     effects,
     routeStyles: data.version >= 6 ? parseRouteStyles(data.routeStyles, stopIds) : { legs: [] },
     images, illustrations, annotations: data.version >= 11 ? parseAnnotations(data.annotations) : [],
+    arrows: data.version >= 17 ? parseAttackArrows(data.arrows) : [],
+    strikes: data.version >= 17 ? parseStrikeMarkers(data.strikes) : [],
+    overlays: data.version >= 17 ? parseNewsOverlays(data.overlays) : [],
+    zones: data.version >= 18 ? parseControlZones(data.zones) : [],
+    rangeRings: data.version >= 18 ? parseRangeRings(data.rangeRings) : [],
+    units: data.version >= 18 ? parseUnitSymbols(data.units) : [],
+    editorial: data.version >= 18 ? parseEditorial(data.editorial) : defaultEditorial,
     narrationStart: inRange(data.narrationStart, 0, maxTimelineFrames - 1) && Number.isInteger(data.narrationStart)
       ? data.narrationStart : 0,
     preset: data.preset, stops: data.stops, format: data.format,

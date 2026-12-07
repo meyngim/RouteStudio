@@ -20,7 +20,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   padding: 0 clamp(20px, 4.4vw, 68px); border-bottom: 1px solid #222b35;
 }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 720; letter-spacing: -.035em; }
-.brand-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; color: var(--mint); background: #193128; }
+.brand-icon { display: block; flex: none; }
 .workspace { margin: 0 auto; max-width: 1600px; padding: 42px clamp(20px, 4.4vw, 68px) 30px; }
 h1 { margin: 9px 0 0; font-size: clamp(32px, 4.1vw, 58px); font-weight: 650; line-height: 1.08; letter-spacing: -.055em; }
 .card { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; }
@@ -147,8 +147,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
 }
 @media (max-width: 560px) {
   .brand { gap: 7px; font-size: 16px; }
-  .brand-icon { width: 29px; height: 29px; }
-  .brand-icon svg { width: 18px; }
   .project-actions { gap: 4px; }
   .project-actions .secondary-button { font-size: 11px; gap: 4px; padding: 0 6px; }
   .project-actions svg { width: 13px; }
@@ -283,7 +281,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
   grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; background: #10171d;
 }
 .studio .brand { font-size: 17px; white-space: nowrap; }
-.studio .brand-icon { width: 34px; height: 34px; border: 1px solid #2d594d; background: #19332d; }
 .studio-project { min-width: 0; padding-left: 16px; border-left: 1px solid var(--rule); }
 .studio-project h1 { display: block; margin: 0; font-size: 16px; font-weight: 690; line-height: 1.2; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-project span { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 11px; color: var(--muted); }
@@ -407,7 +404,6 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
   .studio .topbar .export-button { min-height: 32px; padding: 0 8px; font-size: 11px; }
   .studio .brand { font-size: 14px; gap: 5px; }
   .studio .brand-icon { width: 28px; height: 28px; }
-  .studio .brand-icon svg { width: 17px; }
   .studio .transport { gap: 4px; padding-inline: 8px; }
   .studio .transport button { height: 27px; flex-basis: 27px; }
   .studio .transport output { font-size: 10px; }

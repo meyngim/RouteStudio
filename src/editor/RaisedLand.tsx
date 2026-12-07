@@ -8,18 +8,20 @@ import { fps, frameCount, legEasings, maxTimelineFrames, routeTimeline, timecode
 import type { SketchRequest } from './RegionSketch'
 import { TimeField } from './Timeline'
 
-export function RaisedLandControl({ project, ready, onChange, onPreview, onDraw }: {
+export function RaisedLandControl({ project, ready, onChange, onPreview, onDraw, defaultOpen = false, initialArea }: {
   project: Project, ready: boolean, onChange: (next: Partial<Project>, previewTime?: number) => void,
   onPreview: (start: number) => void, onDraw: (request: SketchRequest) => void,
+  defaultOpen?: boolean, initialArea?: string,
 }) {
   const stops = activeStops(project)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const [catalog, setCatalog] = useState<GeographicLabel[]>([])
   const [failed, setFailed] = useState(false)
-  const [selected, setSelected] = useState('')
+  const [selected, setSelected] = useState(initialArea ?? '')
   const routeCountries = new Map(stops.filter(stop => stop.code).map(stop => [stop.code, stop.country]))
-  const area = selected && (!selected.startsWith('custom-') || project.land[selected])
-    ? selected : routeCountries.keys().next().value ?? ''
+  const current = selected || initialArea
+  const area = current && (!current.startsWith('custom-') || project.land[current])
+    ? current : routeCountries.keys().next().value ?? ''
   const countries = catalog.filter(label => label.kind === 'countries')
   const regions = catalog.filter(label => label.kind === 'regions')
   const labels = new Map(catalog.map(label => [label.kind === 'countries' ? label.id.slice(8) : label.id, label.name]))
@@ -57,7 +59,7 @@ export function RaisedLandControl({ project, ready, onChange, onPreview, onDraw 
     onChange({ land: { ...project.land, [area]: next } }, time)
   }
 
-  return <details className="graphics-details effect-details" onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details className="graphics-details effect-details" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><Layers3 size={15} /> Raised land</summary>
     {open && <div className="effect-fields">
       <label className="effect-field">Area to raise

@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { annotationTextLimit, normalizeAnnotationText } from '../annotations'
 import { maxPathPoints, pathError, pathNameLimit } from '../illustrations'
 import { maxOutlinePoints, outlineError, outlineNameLimit, type LandStyle } from '../land'
+import { arrowNameLimit, arrowPathError, maxArrowPoints, maxStrikePoints, strikeNameLimit } from '../newsLayers'
+import { maxZonePoints, rangeNameLimit, unitNameLimit, zoneError, zoneNameLimit } from '../newsPack2'
 import { maxLegWaypoints, waypointError } from '../routePaths'
 import { customStopNameLimit, type City } from '../project'
 import type { Coordinate } from '../map/geography'
@@ -12,7 +14,7 @@ type Corner = { x?: number, y?: number, coordinates: Coordinate }
 type Outline = NonNullable<LandStyle['outline']>
 export type RoutePathRequest = { kind: 'route', id: string, name: string, from: City, to: City, index: number, waypoints: Coordinate[], overviewWaypoints?: Coordinate[] }
 export type SketchRequest = RoutePathRequest
-  | { id: string, name: string, kind?: 'path' | 'annotation' | 'stop', onSelect?: () => void }
+  | { id: string, name: string, kind?: 'path' | 'annotation' | 'stop' | 'arrow' | 'strike' | 'zone' | 'zoneMorph' | 'range' | 'unit', onSelect?: () => void }
 
 const sketchModes = {
   region: { minimum: 3, maximum: maxOutlinePoints, nameLimit: outlineNameLimit, nameLabel: 'Region name',
@@ -30,6 +32,24 @@ const sketchModes = {
   annotation: { minimum: 1, maximum: 1, nameLimit: annotationTextLimit, nameLabel: 'Annotation text',
     surface: 'Place annotation anchor', help: 'Choose the map point the annotation should follow.',
     undo: 'Clear anchor', save: 'Save anchor', noun: 'point', validate: undefined },
+  arrow: { minimum: 2, maximum: maxArrowPoints, nameLimit: arrowNameLimit, nameLabel: 'Arrow name',
+    surface: 'Draw advance arrow', help: 'Click 2 or more points along the advance path.',
+    undo: 'Undo point', save: 'Save arrow', noun: 'point', validate: arrowPathError },
+  strike: { minimum: 1, maximum: maxStrikePoints, nameLimit: strikeNameLimit, nameLabel: 'Strike label',
+    surface: 'Place strike points', help: 'Click one or more impact points on the map.',
+    undo: 'Undo point', save: 'Save strikes', noun: 'impact', validate: undefined },
+  zone: { minimum: 3, maximum: maxZonePoints, nameLimit: zoneNameLimit, nameLabel: 'Zone name',
+    surface: 'Draw control zone', help: 'Click 3 or more corners around the control zone.',
+    undo: 'Undo corner', save: 'Save zone', noun: 'corner', validate: zoneError },
+  zoneMorph: { minimum: 3, maximum: maxZonePoints, nameLimit: zoneNameLimit, nameLabel: 'Zone name',
+    surface: 'Draw end shape (Date B)', help: 'Click 3 or more corners for the morphed end boundary.',
+    undo: 'Undo corner', save: 'Save end shape', noun: 'corner', validate: zoneError },
+  range: { minimum: 1, maximum: 1, nameLimit: rangeNameLimit, nameLabel: 'Range name',
+    surface: 'Place range center', help: 'Click the center point for the range ring.',
+    undo: 'Clear center', save: 'Save range ring', noun: 'center', validate: undefined },
+  unit: { minimum: 1, maximum: 1, nameLimit: unitNameLimit, nameLabel: 'Unit label',
+    surface: 'Place unit symbol', help: 'Click where to place the unit symbol.',
+    undo: 'Clear point', save: 'Save unit', noun: 'point', validate: undefined },
 } as const
 
 export function RegionSketch({ stage, width, height, scale, request, pick, projectPoint, onFitPath, onSave, onCancel }: {
@@ -62,7 +82,8 @@ export function RegionSketch({ stage, width, height, scale, request, pick, proje
     const context = canvas.current!.getContext('2d')!
     const unit = 1 / Math.max(scale, 0.01)
     context.clearRect(0, 0, width, height)
-    context.strokeStyle = '#91f3cb'
+    const accent = mode === 'arrow' || mode === 'strike' ? '#ff7066' : mode === 'zone' || mode === 'zoneMorph' ? '#f2b84b' : mode === 'range' || mode === 'unit' ? '#9ed4ff' : '#91f3cb'
+    context.strokeStyle = accent
     context.lineWidth = 2 * unit
     context.lineJoin = 'round'
     const routePoints = route ? [
@@ -76,31 +97,65 @@ export function RegionSketch({ stage, width, height, scale, request, pick, proje
       return undefined
     })
     if (visible.length) {
-      context.beginPath()
-      let previous: typeof visible[number]
-      for (const point of visible) {
-        if (point) {
-          const connect = previous && (!route || Math.abs(previous.x - point.x) < 0.7)
-          context[connect ? 'lineTo' : 'moveTo'](point.x * width, point.y * height)
-        }
-        previous = point
-      }
-      if (mode === 'region' && corners.length >= 3) {
-        context.closePath()
-        context.fillStyle = '#91f3cb44'
-        context.fill()
-      }
-      context.stroke()
-      visible.forEach((point, index) => {
-        if (!point || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return
-        const endpoint = route && (index === 0 || index === visible.length - 1)
+      if (mode === 'strike') {
+        visible.forEach(point => {
+          if (!point || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return
+          const px = point.x * width
+          const py = point.y * height
+          const r = 8 * unit
+          context.beginPath()
+          context.arc(px, py, r, 0, Math.PI * 2)
+          context.moveTo(px - r * 1.5, py)
+          context.lineTo(px + r * 1.5, py)
+          context.moveTo(px, py - r * 1.5)
+          context.lineTo(px, py + r * 1.5)
+          context.stroke()
+        })
+      } else {
         context.beginPath()
-        context.arc(point.x * width, point.y * height, (endpoint || (route && index === (selected ?? -2) + 1) ? 6 : 4) * unit, 0, Math.PI * 2)
-        if (endpoint) {
-          context.fillStyle = '#ffc681'
+        let previous: typeof visible[number]
+        for (const point of visible) {
+          if (point) {
+            const connect = previous && (!route || Math.abs(previous.x - point.x) < 0.7)
+            context[connect ? 'lineTo' : 'moveTo'](point.x * width, point.y * height)
+          }
+          previous = point
+        }
+        if ((mode === 'region' || mode === 'zone' || mode === 'zoneMorph') && corners.length >= 3) {
+          context.closePath()
+          context.fillStyle = mode === 'region' ? '#91f3cb44' : '#f2b84b38'
           context.fill()
-        } else context.stroke()
-      })
+        }
+        context.stroke()
+        if (mode === 'arrow' && visible.length >= 2) {
+          const prev = visible.at(-2)
+          const tip = visible.at(-1)
+          if (prev && tip) {
+            const dx = (tip.x - prev.x) * width
+            const dy = (tip.y - prev.y) * height
+            const angle = Math.atan2(dy, dx)
+            const tipX = tip.x * width
+            const tipY = tip.y * height
+            const head = 12 * unit
+            context.beginPath()
+            context.moveTo(tipX, tipY)
+            context.lineTo(tipX - Math.cos(angle - 0.5) * head, tipY - Math.sin(angle - 0.5) * head)
+            context.moveTo(tipX, tipY)
+            context.lineTo(tipX - Math.cos(angle + 0.5) * head, tipY - Math.sin(angle + 0.5) * head)
+            context.stroke()
+          }
+        }
+        visible.forEach((point, index) => {
+          if (!point || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return
+          const endpoint = route && (index === 0 || index === visible.length - 1)
+          context.beginPath()
+          context.arc(point.x * width, point.y * height, (endpoint || (route && index === (selected ?? -2) + 1) ? 6 : 4) * unit, 0, Math.PI * 2)
+          if (endpoint) {
+            context.fillStyle = '#ffc681'
+            context.fill()
+          } else context.stroke()
+        })
+      }
     }
     const x = cursor.x * width
     const y = cursor.y * height

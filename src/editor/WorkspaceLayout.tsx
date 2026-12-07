@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 type Layout = { left: number, right: number, height?: number }
-const storageKey = 'route-studio.workspace.v1'
-const defaults: Layout = { left: 228, right: 310 }
-const leftMin = 174
-const rightMin = 225
+const storageKey = 'route-studio.workspace.v2'
+const defaults: Layout = { left: 224, right: 284 }
+const leftMin = 180
+const rightMin = 240
 const previewMin = 330
-const editorMinHeight = 254
-const separatorSpace = 20
+const editorMinHeight = 300
+const separatorSpace = 16
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
@@ -18,9 +18,9 @@ function loadLayout(): Layout {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     if (saved && typeof saved === 'object') {
       return {
-        left: Number.isFinite(saved.left) ? clamp(saved.left, leftMin, 380) : defaults.left,
-        right: Number.isFinite(saved.right) ? clamp(saved.right, rightMin, 460) : defaults.right,
-        height: Number.isFinite(saved.height) ? clamp(saved.height, editorMinHeight, 790) : undefined,
+        left: Number.isFinite(saved.left) ? clamp(saved.left, leftMin, 360) : defaults.left,
+        right: Number.isFinite(saved.right) ? clamp(saved.right, rightMin, 420) : defaults.right,
+        height: Number.isFinite(saved.height) ? clamp(saved.height, editorMinHeight, 820) : undefined,
       }
     }
   } catch {
@@ -33,8 +33,9 @@ export function useWorkspaceLayout(hasStatus: boolean) {
   const workspace = useRef<HTMLElement>(null)
   const editor = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState(loadLayout)
-  const [size, setSize] = useState({ width: 1200, height: 840 })
-  const [focused, setFocused] = useState(false)
+  const [size, setSize] = useState({ width: 1280, height: 720 })
+  const [leftCollapsed, setLeftCollapsed] = useState(false)
+  const [rightCollapsed, setRightCollapsed] = useState(false)
 
   useEffect(() => {
     const area = workspace.current!
@@ -54,30 +55,54 @@ export function useWorkspaceLayout(hasStatus: boolean) {
   }, [layout])
 
   const sideSpace = Math.max(leftMin + rightMin, size.width - separatorSpace - previewMin)
-  const right = clamp(layout.right, rightMin, Math.min(460, sideSpace - leftMin))
-  const left = clamp(layout.left, leftMin, Math.min(380, sideSpace - right))
-  const maxHeight = Math.max(editorMinHeight, Math.min(790, size.height - (hasStatus ? 290 : 251)))
-  const defaultHeight = clamp(Math.min(Math.round(size.height * 0.53), size.height - 376), editorMinHeight, maxHeight)
+  const right = clamp(layout.right, rightMin, Math.min(420, sideSpace - leftMin))
+  const left = clamp(layout.left, leftMin, Math.min(360, sideSpace - right))
+  const maxHeight = Math.max(editorMinHeight, size.height - (hasStatus ? 210 : 176))
+  const defaultHeight = clamp(Math.round(size.height * 0.64), editorMinHeight, maxHeight)
   const height = clamp(layout.height ?? defaultHeight, editorMinHeight, maxHeight)
-  const style = { '--left-panel-width': left + 'px', '--right-panel-width': right + 'px',
-    '--upper-panel-height': height + 'px' } as React.CSSProperties
+  const style = {
+    '--left-panel-width': left + 'px',
+    '--right-panel-width': right + 'px',
+    '--upper-panel-height': height + 'px',
+  } as React.CSSProperties
+
+  const focused = leftCollapsed && rightCollapsed
+  const setFocused = (next: boolean) => {
+    setLeftCollapsed(next)
+    setRightCollapsed(next)
+  }
 
   function controls(side: keyof Layout) {
     const min = side === 'left' ? leftMin : side === 'right' ? rightMin : editorMinHeight
-    const max = side === 'left' ? Math.min(380, sideSpace - right)
-      : side === 'right' ? Math.min(460, sideSpace - left) : maxHeight
+    const max = side === 'left' ? Math.min(360, sideSpace - right)
+      : side === 'right' ? Math.min(420, sideSpace - left) : maxHeight
     const value = side === 'left' ? left : side === 'right' ? right : height
     const reset = () => setLayout(previous => ({ ...previous, [side]: defaults[side] }))
-    return { value, min, max, reset, onResize: (next: number) =>
-      setLayout(previous => ({
+    return {
+      value, min, max, reset,
+      onResize: (next: number) => setLayout(previous => ({
         ...previous,
         left: side === 'right' ? left : previous.left,
         right: side === 'left' ? right : previous.right,
         [side]: clamp(Math.round(next), min, max),
-      })) }
+      })),
+    }
   }
 
-  return { workspace, editor, style, focused, setFocused, controls, reset: () => setLayout(defaults) }
+  return {
+    workspace, editor, style,
+    focused, setFocused,
+    leftCollapsed, rightCollapsed,
+    setLeftCollapsed, setRightCollapsed,
+    toggleLeft: () => setLeftCollapsed(value => !value),
+    toggleRight: () => setRightCollapsed(value => !value),
+    controls,
+    reset: () => {
+      setLayout(defaults)
+      setLeftCollapsed(false)
+      setRightCollapsed(false)
+    },
+  }
 }
 
 export function WorkspaceDivider({ side, controls, value, min, max, onResize, reset }: {
@@ -87,7 +112,7 @@ export function WorkspaceDivider({ side, controls, value, min, max, onResize, re
   const drag = useRef<{ origin: number, value: number }>(null)
   const vertical = side !== 'height'
   const direction = side === 'right' ? -1 : 1
-  const label = side === 'left' ? 'Resize project panel' : side === 'right' ? 'Resize settings panel' : 'Resize preview and timeline'
+  const label = side === 'left' ? 'Resize layers panel' : side === 'right' ? 'Resize inspector panel' : 'Resize preview and timeline'
 
   function keydown(event: KeyboardEvent<HTMLDivElement>) {
     const [back, forward] = vertical ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']

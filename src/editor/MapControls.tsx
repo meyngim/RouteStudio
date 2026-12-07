@@ -3,7 +3,9 @@ import { Globe2, Map } from 'lucide-react'
 import { geographicLayers, labelModes, labelOverrideLimit, mapViews, type GeographySettings, type Project } from '../project'
 import { getGeography, normalizePlace, type GeographicLabel } from '../map/geography'
 
-export function MapControls({ project, onChange }: { project: Project, onChange: (next: Partial<Project>) => void }) {
+export function MapControls({ project, onChange, onlyOverrides = false }: {
+  project: Project, onChange: (next: Partial<Project>) => void, onlyOverrides?: boolean,
+}) {
   const { geography } = project
   const [editing, setEditing] = useState(false)
   const [catalog, setCatalog] = useState<GeographicLabel[]>()
@@ -40,21 +42,23 @@ export function MapControls({ project, onChange }: { project: Project, onChange:
 
   return (
     <div className="control-section map-controls">
-      <h2><Map size={16} /> Map</h2>
-      <div className="format map-view" role="group" aria-label="Map view">
-        {(Object.keys(mapViews) as Project['view'][]).map(view => {
-          const Icon = view === 'globe' ? Globe2 : Map
-          return <button key={view} type="button" aria-pressed={project.view === view} onClick={() => { if (view !== project.view) onChange({ view }) }}>
-            <Icon size={16} /> {mapViews[view]}
-          </button>
-        })}
-      </div>
-      <div role="group" className="geographic-layers" aria-label="Geographic layers">
-        {(Object.keys(geographicLayers) as (keyof typeof geographicLayers)[]).map(layer =>
-          <label key={layer}><input type="checkbox" checked={geography[layer]}
-            onChange={event => onChange({ geography: { ...geography, [layer]: event.target.checked } })} />{geographicLayers[layer]}</label>)}
-      </div>
-      <p className="setting-description">Regional coverage follows the bundled Natural Earth data for Cambodia and Japan.</p>
+      {!onlyOverrides && <>
+        <h2><Map size={16} /> Map</h2>
+        <div className="format map-view" role="group" aria-label="Map view">
+          {(Object.keys(mapViews) as Project['view'][]).map(view => {
+            const Icon = view === 'globe' ? Globe2 : Map
+            return <button key={view} type="button" aria-pressed={project.view === view} onClick={() => { if (view !== project.view) onChange({ view }) }}>
+              <Icon size={16} /> {mapViews[view]}
+            </button>
+          })}
+        </div>
+        <div role="group" className="geographic-layers" aria-label="Geographic layers">
+          {(Object.keys(geographicLayers) as (keyof typeof geographicLayers)[]).map(layer =>
+            <label key={layer}><input type="checkbox" checked={geography[layer]}
+              onChange={event => onChange({ geography: { ...geography, [layer]: event.target.checked } })} />{geographicLayers[layer]}</label>)}
+        </div>
+        <p className="setting-description">Regional coverage follows the bundled Natural Earth data for Cambodia and Japan.</p>
+      </>}
       <details className="geographic-editor" onToggle={event => setEditing(event.currentTarget.open)}>
         <summary>Pin or hide individual labels</summary>
         {editing && <div className="geographic-search">

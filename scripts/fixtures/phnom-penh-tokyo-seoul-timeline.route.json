@@ -1,0 +1,73 @@
+{
+  "version": 3,
+  "timeline": {
+    "legs": [
+      {
+        "departure": 0,
+        "arrival": 300,
+        "easing": "out"
+      },
+      {
+        "departure": 360,
+        "arrival": 540,
+        "easing": "inOut"
+      }
+    ],
+    "end": 570,
+    "cues": [
+      {
+        "id": "72a23bd8-c5e7-4da3-b51a-80312c7873a0",
+        "name": "Tokyo narration",
+        "frame": 300,
+        "locked": true
+      }
+    ]
+  },
+  "preset": "journey",
+  "stops": [
+    {
+      "id": "phnom-penh",
+      "name": "Phnom Penh",
+      "country": "Cambodia",
+      "code": "KHM",
+      "iso": "kh",
+      "longitude": 104.9282,
+      "latitude": 11.5564
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "country": "Japan",
+      "code": "JPN",
+      "iso": "jp",
+      "longitude": 139.6917,
+      "latitude": 35.6895
+    },
+    {
+      "id": "seoul",
+      "name": "Seoul",
+      "country": "South Korea",
+      "code": "KOR",
+      "iso": "kr",
+      "latitude": 37.5665,
+      "longitude": 126.978
+    }
+  ],
+  "format": "landscape",
+  "theme": "cinematic",
+  "duration": 8,
+  "camera": {
+    "opening": 1550,
+    "closing": 400,
+    "revealOpening": 5200,
+    "easing": "cinematic",
+    "framing": "wide"
+  },
+  "labels": {
+    "phnom-penh": "Leaving Phnom Penh",
+    "tokyo": "Arrival in Tokyo"
+  },
+  "routeColor": "gold",
+  "flags": true,
+  "highlights": true
+}

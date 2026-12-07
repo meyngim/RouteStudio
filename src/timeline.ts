@@ -93,7 +93,7 @@ function isFrame(value: unknown, min: number, max: number): value is number {
 export function parseTimeline(value: unknown, count?: number): Timeline | null {
   if (value === null) return null
   if (!isRecord(value) || !isFrame(value.end, 2, maxTimelineFrames)
-    || !Array.isArray(value.legs) || value.legs.length < 1 || value.legs.length > 4
+    || !Array.isArray(value.legs) || value.legs.length < 1 || value.legs.length > 9
     || (count !== undefined && value.legs.length !== count)
     || !Array.isArray(value.cues) || value.cues.length > maxCues) {
     throw new Error('This project has invalid timeline settings.')
