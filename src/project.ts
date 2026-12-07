@@ -1,3 +1,11 @@
+import { parseRoutePaths, type LegPath } from './routePaths'
+import { artworkSources, maxTotalImageData } from './artwork'
+import { parseAnnotations, type Annotation } from './annotations'
+import { parseIllustrations, type Illustration } from './illustrations'
+import { parseLand, type LandStyle } from './land'
+import { parseImageLayers, parseRouteStyles, type ImageLayer, type RouteStyles } from './layers'
+import { mapStylePresets, parseMapStyle, type MapStyle } from './mapStyle'
+import { parseEffects, type MapEffects } from './effects'
 import { maxTimelineFrames, parseTimeline, routeLegCount, type Timeline } from './timeline'
 export { fps } from './timeline'
 
@@ -9,22 +17,37 @@ export type City = {
   iso: string
   longitude: number
   latitude: number
+  custom?: true
 }
 
 export const presets = {
   flight: { label: 'Flight', description: 'An animated flight between two cities.' },
-  reveal: { label: 'Country Reveal', description: 'A camera move into the selected country.' },
+  reveal: { label: 'Country Reveal', description: 'A camera move into the selected location.' },
   journey: { label: 'Route Journey', description: 'An animated route through up to five cities.' },
 } as const
 
 export const formats = {
-  landscape: { width: 1920, height: 1080, label: '16:9' },
-  portrait: { width: 1080, height: 1920, label: '9:16' },
+  landscape: { width: 1920, height: 1080, label: '16:9', name: 'Landscape' },
+  portrait: { width: 1080, height: 1920, label: '9:16', name: 'Vertical' },
+  social: { width: 1080, height: 1350, label: '4:5', name: 'Portrait' },
+  square: { width: 1080, height: 1080, label: '1:1', name: 'Square' },
 } as const
 
 export type Preset = keyof typeof presets
 export type Format = keyof typeof formats
-export type Theme = 'natural' | 'cinematic'
+export const mapViews = { globe: '3D Globe', flat: 'Flat Map' } as const
+export const geographicLayers = {
+  countries: 'Country names', regions: 'Provinces and prefectures', cities: 'City names', boundaries: 'Administrative boundaries',
+} as const
+export const labelModes = { pin: 'Pin', hide: 'Hide' } as const
+export type GeographySettings = Record<keyof typeof geographicLayers, boolean> & {
+  labels: Record<string, keyof typeof labelModes>
+}
+export const labelOverrideLimit = 100
+const emptyEffects: MapEffects = { countries: {}, pins: {} }
+const defaultGeography: GeographySettings = {
+  countries: false, regions: false, cities: false, boundaries: false, labels: {},
+}
 export const cameraEasing = { smooth: 'Smooth', cinematic: 'Cinematic', linear: 'Linear' } as const
 export const cameraFraming = { balanced: 'Balanced', wide: 'Wide' } as const
 export const routeColors = {
@@ -41,11 +64,21 @@ export type CameraSettings = {
 }
 
 export type Project = {
-  version: 3
+  version: 16
+  land: Record<string, LandStyle>
+  stopZoom: Record<string, number>
+  routeStyles: RouteStyles
+  routePaths: LegPath[]
+  images: ImageLayer[]
+  illustrations: Illustration[]
+  annotations: Annotation[]
+  effects: MapEffects
+  view: keyof typeof mapViews
+  geography: GeographySettings
   preset: Preset
   stops: City[]
   format: Format
-  theme: Theme
+  mapStyle: MapStyle
   duration: number
   timeline: Timeline | null
   narrationStart: number
@@ -65,6 +98,8 @@ const defaultCamera: CameraSettings = {
 }
 export const durationLimits = { min: 5, max: 16 }
 export const maxStops = 5
+export const customStopNameLimit = 64
+export const stopZoomLevels = [50, 75, 100, 125, 150, 175, 200] as const
 const storageKey = 'route-studio.project.v1'
 
 export const phnomPenh: City = {
@@ -77,8 +112,15 @@ export const tokyo: City = {
 }
 
 export const defaultProject: Project = {
-  version: 3, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
-  theme: 'cinematic', duration: 8, timeline: null, narrationStart: 0, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
+  version: 16, routePaths: [], stopZoom: {}, land: {}, illustrations: [], annotations: [], routeStyles: { legs: [] }, images: [], effects: emptyEffects, view: 'globe', geography: defaultGeography, preset: 'flight', stops: [phnomPenh, tokyo], format: 'landscape',
+  mapStyle: mapStylePresets.cinematic, duration: 8, timeline: null, narrationStart: 0, camera: defaultCamera, labels: {}, routeColor: 'mint', flags: true, highlights: true,
+}
+
+export function createCustomStop(name: string, longitude: number, latitude: number, previous?: City): City {
+  return {
+    id: previous?.custom ? previous.id : 'stop-' + crypto.randomUUID(),
+    name: name.trim(), country: 'Custom location', code: '', iso: '', longitude, latitude, custom: true,
+  }
 }
 
 export function activeStops(project: Project) {
@@ -111,8 +153,10 @@ function isCity(value: unknown): value is City {
     && typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100
     && typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= 100
     && typeof value.country === 'string' && value.country.trim().length > 0 && value.country.length <= 100
-    && typeof value.code === 'string' && /^[A-Z0-9]{3}$/.test(value.code)
-    && typeof value.iso === 'string' && /^(?:[a-z]{2})?$/.test(value.iso)
+    && (value.custom === true
+      ? value.code === '' && value.iso === '' && value.name.length <= customStopNameLimit
+      : value.custom === undefined && typeof value.code === 'string' && /^[A-Z0-9]{3}$/.test(value.code)
+        && typeof value.iso === 'string' && /^(?:[a-z]{2})?$/.test(value.iso))
     && inRange(value.longitude, -180, 180) && inRange(value.latitude, -90, 90)
 }
 
@@ -144,9 +188,8 @@ export function labelsForStops(labels: Record<string, string>, stops: City[]) {
 
 export function parseProject(text: string): Project {
   const data: unknown = JSON.parse(text)
-  if (!record(data) || (data.version !== 1 && data.version !== 2 && data.version !== 3)
+  if (!record(data) || (data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4 && data.version !== 5 && data.version !== 6 && data.version !== 7 && data.version !== 8 && data.version !== 9 && data.version !== 10 && data.version !== 11 && data.version !== 12 && data.version !== 13 && data.version !== 14 && data.version !== 15 && data.version !== 16)
     || !option(data.preset, presets) || !option(data.format, formats)
-    || (data.theme !== 'natural' && data.theme !== 'cinematic')
     || !Array.isArray(data.stops) || data.stops.length < 2 || data.stops.length > maxStops
     || !data.stops.every(isCity)
     || new Set(data.stops.map(city => city.id)).size !== data.stops.length
@@ -154,6 +197,9 @@ export function parseProject(text: string): Project {
     || typeof data.flags !== 'boolean' || typeof data.highlights !== 'boolean') {
     throw new Error('Choose a valid Route Studio project file.')
   }
+  const mapStyle = data.version >= 13 ? parseMapStyle(data.mapStyle)
+    : option(data.theme, { cinematic: true, natural: true }) ? mapStylePresets[data.theme] : undefined
+  if (!mapStyle) throw new Error('This project has an invalid map style.')
   const camera = parseCamera(data)
   let labels: Record<string, string> = {}
   let routeColor: Project['routeColor'] = 'mint'
@@ -169,13 +215,54 @@ export function parseProject(text: string): Project {
     routeColor = data.routeColor
   }
 
-  const timeline = data.version === 3 ? parseTimeline(data.timeline, data.preset === 'reveal' ? undefined : routeLegCount({ preset: data.preset, stops: data.stops })) : null
+  let view: Project['view'] = 'globe'
+  let geography = defaultGeography
+  if (data.version >= 4) {
+    const layers = data.geography
+    if (!option(data.view, mapViews) || !record(layers) || !record(layers.labels)
+      || typeof layers.countries !== 'boolean' || typeof layers.regions !== 'boolean'
+      || typeof layers.cities !== 'boolean' || typeof layers.boundaries !== 'boolean') {
+      throw new Error('This project has invalid geographic layer settings.')
+    }
+    const entries = Object.entries(layers.labels)
+    if (entries.length > labelOverrideLimit || !entries.every(
+      (entry): entry is [string, keyof typeof labelModes] =>
+        /^(?:city|region|country)-[a-z0-9-]{1,100}$/i.test(entry[0]) && option(entry[1], labelModes),
+    )) {
+      throw new Error('This project has invalid geographic label overrides.')
+    }
+    view = data.view
+    geography = { countries: layers.countries, regions: layers.regions, cities: layers.cities,
+      boundaries: layers.boundaries, labels: Object.fromEntries(entries) }
+  }
+
+  const timeline = data.version >= 3 ? parseTimeline(data.timeline, data.preset === 'reveal' ? undefined : routeLegCount({ preset: data.preset, stops: data.stops })) : null
+  const stopIds = new Set(data.stops.map(city => city.id))
+  let stopZoom: Project['stopZoom'] = {}
+  if (data.version >= 12) {
+    const zoom = data.stopZoom
+    if (!record(zoom) || !Object.entries(zoom).every(([id, value]) =>
+      stopIds.has(id) && stopZoomLevels.some(level => level === value))) {
+      throw new Error('This project has invalid stop zoom settings.')
+    }
+    stopZoom = Object.fromEntries(Object.entries(zoom).filter((entry): entry is [string, number] => typeof entry[1] === 'number'))
+  }
+  const images = data.version >= 6 ? parseImageLayers(data.images, stopIds) : []
+  const illustrations = data.version >= 10 ? parseIllustrations(data.illustrations) : []
+  const effects = data.version >= 5 ? parseEffects(data.effects, stopIds) : emptyEffects
+  const embeddedBytes = artworkSources({ images, illustrations, effects }).reduce((sum, data) => sum + data.length, 0)
+  if (embeddedBytes > maxTotalImageData) throw new Error('The embedded artwork exceeds this project’s storage limit.')
   return {
-    version: 3, timeline,
+    version: 16, view, geography, timeline, stopZoom,
+    routePaths: data.version >= 16 ? parseRoutePaths(data.routePaths, data.stops) : [],
+    land: data.version >= 7 ? parseLand(data.land, data.version) : {},
+    effects,
+    routeStyles: data.version >= 6 ? parseRouteStyles(data.routeStyles, stopIds) : { legs: [] },
+    images, illustrations, annotations: data.version >= 11 ? parseAnnotations(data.annotations) : [],
     narrationStart: inRange(data.narrationStart, 0, maxTimelineFrames - 1) && Number.isInteger(data.narrationStart)
       ? data.narrationStart : 0,
     preset: data.preset, stops: data.stops, format: data.format,
-    theme: data.theme, duration: data.duration, camera, labels, routeColor,
+    mapStyle, duration: data.duration, camera, labels, routeColor,
     flags: data.flags, highlights: data.highlights,
   }
 }
@@ -199,7 +286,7 @@ export function saveProject(project: Project) {
 }
 
 export function projectName(project: Project) {
-  return activeStops(project).map(city => project.preset === 'reveal' ? city.country : city.name).join(' → ')
+  return activeStops(project).map(city => project.preset === 'reveal' && !city.custom ? city.country : city.name).join(' → ')
 }
 
 export function fileStem(project: Project) {

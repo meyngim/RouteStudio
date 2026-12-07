@@ -102,7 +102,7 @@ export function scheduleNarration(context: AudioContext, gain: GainNode, buffer:
   return { origin, stop: () => { source.stop(); source.disconnect() } }
 }
 
-function Waveform({ narration, start, frames }: { narration: Narration, start: number, frames: number }) {
+export function Waveform({ narration, start, frames }: { narration: Narration, start: number, frames: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const element = canvas.current!
@@ -136,15 +136,14 @@ function Waveform({ narration, start, frames }: { narration: Narration, start: n
   return <canvas ref={canvas} aria-hidden="true" />
 }
 
-export function NarrationPanel({ track, start, frames, position, ready, busy, onSeek, onOffset, onPlay, playing }: {
+export function NarrationPanel({ track, start, frames, position, ready, busy, onSeek, onOffset, onPlay, onImport, playing }: {
   track: ReturnType<typeof useNarration>, start: number, frames: number, position: number,
   ready: boolean, busy: boolean, onSeek: (frame: number) => void, onOffset: (frame: number) => void,
-  onPlay: () => void, playing: boolean,
+  onPlay: () => void, onImport: () => void, playing: boolean,
 }) {
-  const fileInput = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<string>()
   const [invalid, setInvalid] = useState(false)
-  const { narration, loading, error, muted, toggleMute, clear, open } = track
+  const { narration, loading, error, muted, toggleMute, clear } = track
   function commit(value: string) {
     const next = parseTimecode(value)
     if (next === undefined || next >= frames) {
@@ -159,15 +158,9 @@ export function NarrationPanel({ track, start, frames, position, ready, busy, on
     <fieldset disabled={busy}>
       <div className="timeline-heading">
         <h2><AudioLines size={17} /> Voiceover preview</h2>
-        <button type="button" className="secondary-button" onClick={() => fileInput.current?.click()}>
+        <button type="button" className="secondary-button" onClick={onImport}>
           {narration ? 'Replace voiceover' : 'Import voiceover'}
         </button>
-        <input type="file" accept="audio/*,.wav,.mp3,.m4a" hidden ref={fileInput} aria-label="Local voiceover file"
-          onChange={event => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            if (file) { onSeek(position); void open(file) }
-          }} />
       </div>
       {loading && <p className="setting-description" role="status">Reading audio…</p>}
       {error && <p className="setting-description" role="alert">{error}</p>}

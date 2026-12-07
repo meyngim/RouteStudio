@@ -1,4 +1,8 @@
 import { Palette, ZoomIn } from 'lucide-react'
+import type { SketchRequest } from './RegionSketch'
+import { RaisedLandControl } from './RaisedLand'
+import { RouteStyleEditor } from './RouteStyle'
+import { CountryEffectsControl, PinEffectsControl, type PinArtworkControls } from './MapEffects'
 import {
   activeStops, cameraEasing, cameraFraming, closingLimits, labelLimit, openingLimits, routeColors,
   type CameraSettings, type Project,
@@ -55,23 +59,19 @@ export function CameraControls({ project, onChange }: { project: Project, onChan
   )
 }
 
-export function GraphicsControls({ project, onChange }: { project: Project, onChange: PreviewChange }) {
+export function GraphicsControls({ project, ready, onChange, onPreview, onDraw, pinArtwork }: {
+  project: Project, ready: boolean, onChange: PreviewChange, onPreview: (start: number) => void,
+  onDraw: (request: SketchRequest) => void, pinArtwork: PinArtworkControls,
+}) {
   const stops = activeStops(project)
   const timeline = routeTimeline(project)
   const duration = frameCount(project) / fps
   return (
     <div className="control-section">
       <h2><Palette size={16} /> Map &amp; graphics</h2>
-      <div className="setting-row">
-        <label htmlFor="theme">Map style</label>
-        <select id="theme" value={project.theme} onChange={event => onChange({ theme: event.target.value as Project['theme'] })}>
-          <option value="cinematic">Cinematic</option>
-          <option value="natural">Natural</option>
-        </select>
-      </div>
       <div className="checkboxes">
         <label><input type="checkbox" checked={project.flags} onChange={event => onChange({ flags: event.target.checked })} /> Flags</label>
-        <label><input type="checkbox" checked={project.highlights} onChange={event => onChange({ highlights: event.target.checked })} /> Land highlights</label>
+        <label><input type="checkbox" checked={project.highlights} onChange={event => onChange({ highlights: event.target.checked })} /> Automatic land highlights</label>
       </div>
       <details className="graphics-details">
         <summary>Labels &amp; route color</summary>
@@ -96,7 +96,9 @@ export function GraphicsControls({ project, onChange }: { project: Project, onCh
               <div role="group" aria-label="Route color">
                 {(Object.keys(routeColors) as Project['routeColor'][]).map(id => (
                   <button type="button" key={id} title={routeColors[id].name} aria-label={routeColors[id].name}
-                    aria-pressed={project.routeColor === id} onClick={() => onChange({ routeColor: id }, duration * 0.53)}>
+                    aria-pressed={project.routeColor === id} onClick={() => onChange({ routeColor: id, routeStyles: project.routeStyles.global
+                      ? { ...project.routeStyles, global: { ...project.routeStyles.global, color: routeColors[id].value } }
+                      : project.routeStyles }, duration * 0.53)}>
                     <i style={{ backgroundColor: routeColors[id].value }} />
                   </button>
                 ))}
@@ -104,6 +106,10 @@ export function GraphicsControls({ project, onChange }: { project: Project, onCh
             </div>}
         </div>
       </details>
+      {project.preset !== 'reveal' && <RouteStyleEditor project={project} onChange={onChange} />}
+      <CountryEffectsControl project={project} ready={ready} onChange={onChange} onPreview={onPreview} />
+      <PinEffectsControl artwork={pinArtwork} project={project} ready={ready} onChange={onChange} onPreview={onPreview} />
+      <RaisedLandControl project={project} ready={ready} onChange={onChange} onPreview={onPreview} onDraw={onDraw} />
     </div>
   )
 }

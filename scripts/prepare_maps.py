@@ -17,12 +17,17 @@ def write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
-def open_ring(ring):
+def rounded_points(line, precision=5):
     points = []
-    for lon, lat in ring:
-        point = [round(lon, 5), round(lat, 5)]
+    for lon, lat in line:
+        point = [round(lon, precision), round(lat, precision)]
         if not points or point != points[-1]:
             points.append(point)
+    return points
+
+
+def open_ring(ring, precision=5):
+    points = rounded_points(ring, precision)
     while len(points) > 1 and points[0] == points[-1]:
         points.pop()
     return points if len(points) >= 3 else []
@@ -32,6 +37,66 @@ def polygons_of(geometry):
     if geometry['type'] == 'Polygon':
         return [geometry['coordinates']]
     return geometry['coordinates']
+
+
+def write_geography(countries, admin_regions, admin_lines):
+    labels = []
+    world = {}
+    for feature in countries:
+        prop = feature['properties']
+        code = prop['ADM0_A3']
+        if prop['LABEL_X'] is not None and prop['LABEL_Y'] is not None:
+            labels.append({
+                'id': 'country-' + code, 'name': prop['NAME'], 'kind': 'countries',
+                'detail': 'Country', 'longitude': prop['LABEL_X'], 'latitude': prop['LABEL_Y'],
+                'priority': prop['LABELRANK'],
+            })
+        # Reuse the detailed national outlines where available. Three decimal places
+        # are sufficient for the current flat map camera ranges.
+        path = ROOT / 'borders' / (code + '.json')
+        if not path.exists():
+            continue
+        polygons = json.loads(path.read_text())
+        world[code] = []
+        for outer_ring, *hole_rings in polygons:
+            outer = open_ring(outer_ring, 3)
+            if outer:
+                holes = [ring for raw in hole_rings if (ring := open_ring(raw, 3))]
+                world[code].append([outer, *holes])
+    regions = ROOT / 'regions'
+    regions.mkdir(exist_ok=True)
+    for feature in admin_regions:
+        prop = feature['properties']
+        if prop['adm0_a3'] not in DETAILED or not prop['name']:
+            continue
+        kind = prop['type_en'] or 'Region'
+        name = prop['name']
+        if kind in ('Metropolis', 'Municipality') and name in ('Tokyo', 'Phnom Penh'):
+            name += ' ' + kind
+        region_id = 'region-' + prop['adm1_code']
+        polygons = []
+        for outer_ring, *hole_rings in polygons_of(feature['geometry']):
+            outer = open_ring(outer_ring)
+            if outer:
+                polygons.append([outer, *(ring for raw in hole_rings if (ring := open_ring(raw)))])
+        if not polygons:
+            continue
+        write(regions / (region_id + '.json'), polygons)
+        labels.append({
+            'id': region_id, 'name': name, 'kind': 'regions', 'code': prop['adm0_a3'],
+            'detail': kind + ', ' + prop['admin'], 'longitude': prop['longitude'],
+            'latitude': prop['latitude'], 'priority': 4.8,
+        })
+    borders = []
+    for feature in admin_lines:
+        code = feature['properties']['ADM0_A3']
+        if code not in DETAILED:
+            continue
+        geometry = feature['geometry']
+        lines = [geometry['coordinates']] if geometry['type'] == 'LineString' else geometry['coordinates']
+        borders.extend({'code': code, 'points': line} for raw in lines if len(line := rounded_points(raw, 4)) > 1)
+    write(ROOT / 'geography.json', {'labels': labels, 'borders': borders})
+    write(ROOT / 'flat-world.json', world)
 
 
 def main():
@@ -61,6 +126,9 @@ def main():
             country_index.append({'code': code, 'bounds': bounds})
             write(folder / (code + '.json'), polygons)
     write(ROOT / 'country-index.json', country_index)
+    write_geography(
+        lower, read_layer('ne_10m_admin_1_states_provinces'), read_layer('ne_10m_admin_1_states_provinces_lines'),
+    )
 
     places = {}
     for item in read_layer('ne_10m_populated_places_simple'):

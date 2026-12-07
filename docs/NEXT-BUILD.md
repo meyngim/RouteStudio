@@ -23,53 +23,56 @@ A keyframe sets the camera framing at a specific time. Applying a preset adds vi
 | **Follow Route** | Pull back from the departure, frame the route during travel, and push in at the destination. |
 | **Zoom to Location** | Move from a wide shot to a close-up of a selected stop, reaching it at the chosen cue. |
 | **Hold on Location** | Keep the camera framing fixed between two times while narration or other layers continue. |
+| **Orbit Location** | Sweep the camera around a route stop from an oblique angle. |
+| **Earth to City** | Open on the full globe and ease toward a selected route stop, landing on a named narration cue or exact frame. |
 
 - Let users set the target stop or route leg and preview the preset before applying it. Start from the current framing when applying it inside an existing sequence. Select the resulting keyframes so users can see what changed.
 - Let users drag or type keyframe times and adjust framing, zoom, and easing. Support linking a preset endpoint to a named cue so it follows a deliberate cue move. Changing the preset duration or easing leaves locked cues at their existing times.
-- Apply changes as one undoable action. When the selected camera range already has keyframes, show which ones would be replaced before applying the preset. Preserve edits outside the selected range.
-- Save the resulting keyframes in the project so reopening, playback, scrubbing, and export use the same animation. Add a 3D orbit preset when tilt and bearing controls are available.
+- Apply changes as one undoable action. Show which shots a preset will replace before applying it. To replace a shot, cover its entire range. Adjacent shots can share an endpoint. This protects camera work outside the selected range.
+- Save the resulting keyframes in the project so reopening, playback, scrubbing, and export use the same animation.
 
-## 2. Flat map and place labels
+## 2. Flat map and place labels · built
 
-- Add a Flat map view alongside the 3D globe. Render both views from the same project, location data, and timeline. Use pan and scale for the flat view, with matching save and export behavior.
-- Separate route labels from geographic labels. Offer toggles for cities, provinces or states, country names, and administrative boundaries. Keep the existing custom text for route labels.
-- Show major labels at wide zoom and reveal regional labels as the camera moves closer. Prioritize story locations when labels collide. Allow a creator to keep a particular label visible or hide it from the shot.
-- Use localized geographic terminology where the data supports it, such as province, state, or prefecture. Scope administrative label coverage to the available map data and verify it against Cambodia and Japan before describing broader coverage.
-- Check a route that crosses the antimeridian so the flat map follows the shorter crossing and keeps the route connected.
+- Flat Map and 3D Globe share the same project, route, camera keyframes, playhead, and export. Flat Map pans and zooms using the same camera targets and distances.
+- Route callouts keep their custom text. City names, regional names, country names, and administrative boundaries have independent toggles.
+- Major labels appear at wide zoom and regional labels appear as the camera moves closer. Route callouts get priority, followed by pinned geographic labels and automatic labels. A creator can pin or hide individual names.
+- The label picker uses the source region types, including province and prefecture. Regional coverage follows the bundled Natural Earth release for Cambodia and Japan. [Map data and coverage](MAP-DATA.md)
+- The flat renderer wraps longitude around the camera to keep routes connected when they cross the antimeridian.
 
-## 3. Country effects and pins
+## 3. Country effects and pins · built
 
-- Let creators select a country to style independently of the base map. Offer reusable fills, adjustable fill opacity, and border color and width. Keep country labels, flags, and fills as separate controls.
-- Start with **Fade in**, **Outline then fill**, and **Emphasis pulse** country effects. Let the creator trigger each effect at a route arrival or at a timeline cue, and set how long it lasts.
-- Add **Static pin**, **Drop pin**, and **Pulse ring** styles. Let the creator choose the pin color, size, and appearance time. Support a flag or city callout alongside a pin.
-- Show a preview when a style or effect is picked. Reuse the same settings and effect timing in both map views and both export aspect ratios.
+- Select a country, choose a palette, and edit fill color, opacity, border color, and border width. Country effects are independent of automatic route highlights, flags, and labels.
+- Use **Static fill**, **Fade in**, **Outline then fill**, or **Emphasis pulse**. Choose any route arrival, named cue, or exact frame as the start. Effects hold their final fill and border after the animation.
+- Customize route stops with **Static pin**, **Drop pin**, or **Pulse ring**. Set color, size, start, duration, and whether to show the stop callout. The existing Flags setting controls the flag inside each visible callout.
+- Preview effects with the same transport and voiceover. Both map views and export use the same frame-based timing. Linked cue and arrival triggers follow timeline edits.
 
 ## 4. Raised land and camera keyframes
 
-- Add **Land extrusion** to raise a country, province, or drawn region above the map and give it visible side walls. Let creators set its visual height, top color, and side-wall color. Treat the height as a graphic style choice.
-- Let creators keyframe the height and easing so a region can rise, hold, and lower on a narration cue. Keep labels, borders, and attached pins aligned with the raised surface. Use the same region and fill controls for flat map shots, with extrusion available in 3D. [Cesium polygon extrusion](https://cesium.com/learn/cesiumjs/ref-doc/PolygonGraphics.html)
-- Add camera keyframes for target, zoom, tilt, and bearing. Let creators orbit a raised region, pan along a route, or hold a fixed shot while an overlay moves. Give each camera move its own easing and show the opening and closing frames on the timeline.
+- **Built for countries and bundled regions.** Raise a country, Cambodian province or municipality, or Japanese prefecture above the globe with a solid cap and visible walls. Adjust its display height, top color, and wall color. Country rims, city labels, route pins, and the available internal boundaries align with the raised surface. [Cesium polygon geometry](https://cesium.com/learn/cesiumjs/ref-doc/PolygonGraphics.html)
+- **Built.** Trigger rise, hold, and lower at a route arrival, named cue, or exact frame. Set individual phase durations and easing. Apply **Orbit Location** or edit camera tilt and bearing alongside target and distance on individual keyframes. Flat Map continues to use the country styling controls.
+- **Built for custom outlines.** Draw a named polygon on the paused 3D globe with 3–48 corners. Redraw it without losing height, colors, or timing. The editor rejects crossing edges and limits the outline to 45° of longitude and latitude. Country and regional heights are measured from the globe surface. When both are raised, a bundled region is exposed above its country only when the regional cap is higher.
 
 ## 5. Route styling, moving symbols, and images
 
-- Let creators set route line width, color, and opacity globally or per leg. Offer solid, dashed, and dotted lines, with optional arrowheads. Add **Draw on**, **Moving dashes**, and **Glow pulse** effects with their own start and end times. Measure stroke width in output pixels so the preview matches the export.
-- Add aircraft and tank symbols for historical documentary scenes. Let creators choose built-in art or import a transparent PNG or WebP, swap artwork, and adjust size and rotation. Support keyframed scaling, direction that follows the path, and a fixed-heading option.
-- Let an aircraft use an arcing path and a ground vehicle follow a path drawn over land, independent of the camera. For historical narration, let the creator cue a stylized drop marker, then play a brief flash, smoke, or explosion graphic at a chosen map point. Treat these as illustrative timeline effects driven by creator-set cues.
-- Add an image and annotation track for photos, archival graphics, flags, or callouts. Attach each item to a map location, moving symbol, or fixed screen position. Give each item editable in and out times, position, scale, opacity, and simple entrance and exit effects.
+- **Built.** Set stroke width in output pixels, color, and opacity globally or per leg. Use solid, dashed, and dotted strokes, optional arrowheads, and independent time ranges for **Draw on**, **Moving dashes**, and **Glow pulse**.
+- **Built.** The Motion lane animates up to six illustrations along paths drawn on the 3D globe or flat map. Choose built-in airplane, car, ship, and arrow art, or upload PNG, JPEG, or WebP. Set start and end size, easing, rotation, and path-following or fixed screen direction. Link the start to an exact time, named cue, or route arrival.
+- Consider optional illustration altitude and reusable cue-timed scene graphics after the core handoff workflow.
+- **Built.** The Images lane supports local PNG, JPEG, and WebP images attached to the screen or a route stop. Set in and out times or link the start to a cue or arrival. Edit position, size, opacity, stacking order, and fade or slide transitions. The portable project embeds optimized image copies.
+- **Built.** The Text lane supports cue-linked callouts anchored to any visible map point. Edit the text, size, and accent, adjust exact in and out points, and choose an optional fade. Reposition the anchor independently of timing. Attachments that follow a moving symbol remain a follow-on.
 - Provide a reusable historical explainer preset that combines a route, a moving symbol, and timed callouts. Let creators save their own styling so a series of videos can share the same look.
 
 ## 6. CapCut timeline workflow
 
-- Ship a **CapCut edit pack** first. Export the base map as a full MP4 or clips split at named cues. Include separate PNG overlays or original image assets and a cue sheet with clip names, frame rate, in and out timecodes, and suggested track order. Keep the Route Studio project available for map-specific revisions.
-- In CapCut, the creator can arrange the map clips, move and resize image overlays on higher tracks, and add more images at narration cues. For an overlay that follows a moving map location, evaluate a separate transparent animation track and verify which formats preserve alpha in the target CapCut versions. [CapCut desktop overlay workflow](https://www.capcut.com/resource/how-to-add-capcut-overlays)
-- The macOS compatibility check verified MP4 import, clip splitting, and a separate CapCut text track. A transparent PNG imported into the media bin. Verify PNG placement and resizing over the map with the complete pack. [CapCut Desktop compatibility](PROGRESS.md#capcut-desktop-compatibility)
+- **Built.** The **CapCut pack** exports a ZIP with silent map clips split at unique named-cue frames, positioned and source PNGs for the Images track, a timing CSV, an assembly guide, and the editable Route Studio project. With no named cues it exports one clean map clip. The timing CSV includes exclusive out points, track order, and image entrance and exit timing.
+- In CapCut, the creator can arrange the map clips, move and resize image overlays on higher tracks, and add more images at narration cues. A positioned stop-linked PNG is a single reference frame. For an overlay that follows a moving map location, evaluate a separate transparent animation track and verify which formats preserve alpha in the target CapCut versions. [CapCut desktop overlay workflow](https://www.capcut.com/resource/how-to-add-capcut-overlays)
+- The macOS compatibility check verified MP4 import, clip splitting, and a separate CapCut text track. The complete pack assembled at 30 fps with cuts at frames 300 and 540. The Tokyo PNG composited on a separate track at frame 300, with independent position and scale. [CapCut Desktop compatibility](PROGRESS.md#capcut-desktop-compatibility)
 - Keep Route Studio browser-based. Revisit direct timeline integration when CapCut documents a public extension or project-import interface for third-party editors. The official CapCut × Codex integration produces editable rough cuts. Public access to editable tracks for Route Studio remains unverified. [CapCut × Codex](https://www.capcut.com/tools/capcut-x-codex)
 
 ## Build order and scope
 
 1. Build the shared frame-based timeline with leg timing, holds, and named cues. Add the local voiceover waveform and synchronized preview, then add the built-in camera keyframe presets. Verify timing and editability with the existing 3D renderer before adding another view.
 2. Add the flat renderer and the city and province label controls while keeping current globe projects compatible.
-3. Add country and pin effects, per-leg route styles, and timed image overlays using the shared timeline.
+3. Build country and pin effects first. Continue with per-leg route styles and timed image overlays using the shared timeline.
 4. Add moving aircraft and ground vehicle symbols, stylized scene effects, land extrusion, and camera keyframes.
 5. Assemble the CapCut edit pack and test the complete handoff against the verified MP4 workflow. Add reusable style presets and project duplication as the core workflow stabilizes. Keep caption import, higher-detail imagery, and 4K as follow-on work.
 
@@ -99,6 +102,32 @@ Scrub and export the sequence in both the globe and flat views. At 30 fps, the e
 ## Scene and handoff acceptance checks
 
 - Raise a selected region on a cue, tilt the camera to show the side walls, and confirm that its label and map pin stay attached.
-- Swap an aircraft image, keyframe its size, add a stylized scene effect on a named cue, and animate a tank symbol along a manually drawn land path. Scrub across the cue and confirm the preview and export agree.
+- Draw a flyover path, swap its artwork, give it a different start and end size, and link it to the Tokyo narration cue. Move the cue and verify that the Motion clip follows it. Scrub across the start and end and confirm the preview and export agree.
 - Style one leg as a thick solid line and another as a thinner dotted line. Change the route animation and confirm narration cue times stay fixed.
+- Add a map callout on the Tokyo cue, move its anchor, and check that the callout follows the location through the camera orbit.
 - Export a base map, an image overlay, and a timing sheet. In the complete CapCut edit pack test, verify that an editor can place them on separate tracks at the intended cue, resize the overlay, and add a new image without replacing the map clip.
+
+## Route Studio improvement plan inspired by Mappi
+
+Drafted December 7, 2026, from the supplied screenshots and Mappi's public editor, pricing, and help pages. The screenshots show prominent destination controls, a format picker with four shapes, and a Pro timeline prompt. The paid features below come from public documentation. [Mappi editor](https://mappi.studio/create) · [Mappi pricing](https://mappi.studio/pricing) · [Mappi changelog](https://mappi.studio/changelog)
+
+### What to build
+
+| Area | Route Studio today | Proposed improvement |
+| --- | --- | --- |
+| Route setup | City search, five stops in Route Journey, frame-based timing, route strokes, and camera presets | Surface duration, stroke, and stop zoom in the existing Project panel. Add keyboard and drag reordering with explicit behavior when a route change affects existing shots. Add custom stops picked on the map or pasted as coordinates. [Mappi destination guides](https://mappi.studio/help-center) |
+| Timeline | Frame-based cue snapping, exact times, motion and overlay lanes, voiceover, and editable camera presets | Add direct drag to move and handles to trim Text, Images, and Motion clips. Snap to cues and route arrivals, retain exact time fields, and support undo. Keep named-cue links when trimming the out point. Make moving a linked start an explicit action that preserves the source cue. [Mappi Studio changelog](https://mappi.studio/changelog) |
+| Map design and graphics | Natural and Cinematic looks, flat map and globe, raised land, map text, and uploadable artwork for moving illustrations | Add a few original map palettes and reusable style presets. Extend the existing artwork picker to stop pins and route-leg symbols. Then add portable custom boundaries from GeoJSON alongside the existing draw tools. [Mappi map and icon guides](https://mappi.studio/help-center) |
+| Route geometry | Generated flight and journey paths plus manually drawn paths for illustrations | Add editable per-leg paths using drawn waypoints or imported GPX/GeoJSON. Keep the path independent of narration timing. Evaluate automatic road and walking routes after checking coverage, licensing, and operating costs. [Mappi travel mode guide](https://mappi.studio/help-center/choose-a-travel-mode) |
+| Formats and exports | 16:9 and 9:16 at 1080p and 30 fps, plus the CapCut edit pack | Add 1:1 and 4:5 with format previews beside the map. Benchmark 4K and 60 fps individually before offering them. Test animated transparency in CapCut Desktop before including it in the edit pack. [Mappi pricing](https://mappi.studio/pricing) |
+
+### Recommended build order
+
+1. **Built. Quick route editing and formats.** Put stop and leg shortcuts in the existing left panel and the aspect-ratio switch beside the preview. Start with the controls Route Studio already has, then add 1:1 and 4:5. Preserve the playhead, cue positions, user-selected map view, and exact timing editor when switching formats.
+2. **Deferred. Direct timeline editing.** Start with Text, Images, and Motion. Add drag, trim, snap, and keyboard adjustments, with each gesture undoable as one edit. Protect locked cues and keep saved projects compatible.
+3. **Map styling and geographic inputs.** Built the preview style picker, original Field Atlas and Pacific Dusk palettes, and reusable custom styles. Built custom stop pin artwork with the existing pin animation and cue controls. Built custom stops by coordinate entry or map placement in either view. Built stop reordering by drag or arrow buttons with undo, fixed leg timing and cues, and arrival links that follow their stops. Built per-leg waypoint editing by map or coordinates, with fixed endpoints and preserved timing. Built local GPX and GeoJSON import into the leg editor with validation and waypoint reduction. Built the Earth-to-city opener using editable camera keyframes and a cue-linked landing. Expand regional detail where it improves the sample routes.
+4. **Advanced export and imagery.** The current CapCut desktop handoff is verified on macOS. Next test a separate animated overlay format. Benchmark higher resolution and frame rate on older and newer machines. Evaluate satellite imagery, terrain, and 3D buildings separately according to data quality, attribution, and serving costs.
+
+For the first build, use the existing Phnom Penh → Tokyo → Seoul project. Change the first leg's duration by adjusting its departure while keeping the Tokyo arrival locked, then switch between the four output ratios and export a short sample in each. Verify that previews match the exported dimensions, locked cues stay at frames 300 and 540, and the CapCut pack uses the same aspect ratio as the finished MP4.
+
+The first two builds can use the existing browser editor, bundled map data, and on-device export. They require neither a Mappi subscription nor an Apple Developer account. Route Studio will retain its own interface and artwork. Keep local voiceover, cue-linked camera motion, raised land, and the CapCut edit pack as the center of the documentary workflow.

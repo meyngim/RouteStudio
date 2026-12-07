@@ -1,3 +1,4 @@
+import { easeProgress, parseCameraTrack, type CameraShot } from './cameraTrack'
 import type { Project } from './project'
 
 export const fps = 30
@@ -15,7 +16,7 @@ export type LegTiming = {
   easing: keyof typeof legEasings
 }
 export type Cue = { id: string, name: string, frame: number, locked: boolean }
-export type Timeline = { legs: LegTiming[], end: number, cues: Cue[] }
+export type Timeline = { legs: LegTiming[], end: number, cues: Cue[], shots: CameraShot[] }
 
 export function routeLegCount(project: Pick<Project, 'preset' | 'stops'>) {
   return project.preset === 'journey' ? project.stops.length - 1 : 1
@@ -36,7 +37,7 @@ export function createTimeline(count: number, end: number, cues: Cue[] = []): Ti
     arrival: Math.round(arrival * (index + 1) / count),
     easing: 'inOut',
   }))
-  return { legs, end, cues }
+  return { legs, end, cues, shots: [] }
 }
 
 export function resizeTimeline(timeline: Timeline, count: number): Timeline {
@@ -46,7 +47,7 @@ export function resizeTimeline(timeline: Timeline, count: number): Timeline {
   while (legs.length < count) {
     const departure = legs.at(-1)!.arrival
     const arrival = Math.min(maxTimelineFrames - 1, departure + fps)
-    if (arrival <= departure) return createTimeline(count, end, timeline.cues)
+    if (arrival <= departure) return { ...timeline, legs: createTimeline(count, end).legs }
     legs.push({ departure, arrival, easing: 'inOut' })
     end = Math.max(end, arrival + 1)
   }
@@ -58,11 +59,15 @@ export function sampleTimeline(timeline: Timeline, frame: number) {
   if (index === -1) return { index: timeline.legs.length - 1, progress: 1, travel: 1 }
   const leg = timeline.legs[index]
   const fraction = Math.max(0, (frame - leg.departure) / (leg.arrival - leg.departure))
-  let progress = fraction
-  if (leg.easing === 'in') progress = fraction ** 2
-  if (leg.easing === 'out') progress = 1 - (1 - fraction) ** 2
-  if (leg.easing === 'inOut') progress = fraction ** 2 * (3 - 2 * fraction)
+  const progress = easeProgress(fraction, leg.easing)
   return { index, progress, travel: (index + progress) / timeline.legs.length }
+}
+
+export const automaticTravelLeadIn = 0.16
+
+export function automaticTravel(frame: number, totalFrames: number) {
+  const fraction = Math.max(0, Math.min(1, (frame / totalFrames - automaticTravelLeadIn) / 0.57))
+  return fraction * fraction * (3 - 2 * fraction)
 }
 
 export function timecode(frame: number) {
@@ -114,5 +119,5 @@ export function parseTimeline(value: unknown, count?: number): Timeline | null {
     ids.add(cue.id)
     return { id: cue.id, name: cue.name, frame: cue.frame, locked: cue.locked }
   })
-  return { legs, end, cues }
+  return { legs, end, cues, shots: parseCameraTrack(value.shots, cues, end) }
 }
